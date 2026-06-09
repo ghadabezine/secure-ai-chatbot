@@ -1,5 +1,8 @@
-import fitz  # PyMuPDF
 from pathlib import Path
+
+import fitz  # PyMuPDF
+
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 
 def extract_text_from_pdf(pdf_path: str) -> str:
@@ -18,14 +21,14 @@ def extract_text_from_pdf(pdf_path: str) -> str:
     return full_text
 
 if __name__ == "__main__":
-    pdf_path = "sample_docs/company_policy.pdf"
+    pdf_path = PROJECT_ROOT / "sample_docs" / "company_policy.pdf"
 
-    if not Path(pdf_path).exists():
+    if not pdf_path.exists():
         print(f"File not found: {pdf_path}")
     else:
-        text = extract_text_from_pdf(pdf_path)
+        text = extract_text_from_pdf(str(pdf_path))
 
-        output_path = "sample_docs/extracted_text.txt"
+        output_path = PROJECT_ROOT / "sample_docs" / "extracted_text.txt"
 
         with open(output_path, "w", encoding="utf-8") as file:
             file.write(text)

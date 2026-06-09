@@ -1,17 +1,41 @@
 import os
-from openai import OpenAI
-from dotenv import load_dotenv
+from typing import Any
 
-load_dotenv()
+from dotenv import load_dotenv
+from openai import OpenAI
+
+from app.config import ENV_FILE
+
+load_dotenv(ENV_FILE)
 
 client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
 
-def ask_llm(message: str) -> str:
+
+def _build_messages(message: str, context_chunks: list[dict[str, Any]] | None = None):
+    if context_chunks:
+        context_text = "\n\n".join(
+            f"[Source: {chunk['source']}, chunk {chunk['chunk_number']}]\n{chunk['text']}"
+            for chunk in context_chunks
+        )
+        system_content = (
+            "Tu es un assistant utile. Réponds à la question en utilisant "
+            "uniquement les informations du contexte documentaire fourni. "
+            "Si la réponse n'est pas dans le contexte, dis-le clairement."
+        )
+        user_content = f"Contexte:\n{context_text}\n\nQuestion: {message}"
+    else:
+        system_content = "Tu es un assistant utile."
+        user_content = message
+
+    return [
+        {"role": "system", "content": system_content},
+        {"role": "user", "content": user_content},
+    ]
+
+
+def ask_llm(message: str, context_chunks: list[dict[str, Any]] | None = None) -> str:
     response = client.chat.completions.create(
         model="gpt-3.5-turbo",
-        messages=[
-            {"role": "system", "content": "Tu es un assistant utile."},
-            {"role": "user", "content": message}
-        ]
+        messages=_build_messages(message, context_chunks),
     )
     return response.choices[0].message.content

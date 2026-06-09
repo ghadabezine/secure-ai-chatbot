@@ -1,5 +1,7 @@
 from pathlib import Path
 
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+
 
 def clean_text(text: str) -> str:
     """
@@ -43,8 +45,8 @@ def split_text_into_chunks(text: str, chunk_size: int = 500, overlap: int = 100)
 
 
 if __name__ == "__main__":
-    input_path = Path("sample_docs/extracted_text.txt")
-    output_path = Path("sample_docs/chunks.txt")
+    input_path = PROJECT_ROOT / "sample_docs" / "extracted_text.txt"
+    output_path = PROJECT_ROOT / "sample_docs" / "chunks.txt"
 
     if not input_path.exists():
         print("Extracted text file not found.")

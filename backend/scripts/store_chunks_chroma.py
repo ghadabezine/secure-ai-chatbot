@@ -1,6 +1,9 @@
 from pathlib import Path
+
 import chromadb
 from sentence_transformers import SentenceTransformer
+
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 
 def read_chunks(chunks_file: str):
@@ -33,13 +36,13 @@ def read_chunks(chunks_file: str):
 if __name__ == "__main__":
     print("Loading chunks...")
 
-    chunks_path = "sample_docs/chunks.txt"
+    chunks_path = PROJECT_ROOT / "sample_docs" / "chunks.txt"
 
-    if not Path(chunks_path).exists():
+    if not chunks_path.exists():
         print("chunks.txt not found. Run chunk_text.py first.")
         exit()
 
-    chunks = read_chunks(chunks_path)
+    chunks = read_chunks(str(chunks_path))
 
     print(f"Number of chunks loaded: {len(chunks)}")
 
@@ -47,7 +50,7 @@ if __name__ == "__main__":
     model = SentenceTransformer("all-MiniLM-L6-v2")
 
     print("Creating ChromaDB client...")
-    client = chromadb.PersistentClient(path="chroma_db")
+    client = chromadb.PersistentClient(path=str(PROJECT_ROOT / "chroma_db"))
 
     collection = client.get_or_create_collection(name="company_policy")
 

@@ -1,5 +1,9 @@
+from pathlib import Path
+
 import chromadb
 from sentence_transformers import SentenceTransformer
+
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 
 if __name__ == "__main__":
@@ -13,7 +17,7 @@ if __name__ == "__main__":
     question_embedding = model.encode(question).tolist()
 
     print("Connecting to ChromaDB...")
-    client = chromadb.PersistentClient(path="chroma_db")
+    client = chromadb.PersistentClient(path=str(PROJECT_ROOT / "chroma_db"))
 
     collection = client.get_collection(name="company_policy")
 
