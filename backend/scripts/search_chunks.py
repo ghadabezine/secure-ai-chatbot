@@ -1,44 +1,35 @@
+import sys
 from pathlib import Path
 
-import chromadb
-from sentence_transformers import SentenceTransformer
+BACKEND_ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(BACKEND_ROOT))
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
+from app.services.retriever_service import retrieve_relevant_chunks
 
 
-if __name__ == "__main__":
+def main() -> None:
     question = "What is the password policy?"
 
     print(f"User question: {question}")
 
-    print("Loading embedding model...")
-    model = SentenceTransformer("all-MiniLM-L6-v2")
-
-    question_embedding = model.encode(question).tolist()
-
-    print("Connecting to ChromaDB...")
-    client = chromadb.PersistentClient(path=str(PROJECT_ROOT / "chroma_db"))
-
-    collection = client.get_collection(name="company_policy")
-
-    print("Searching for the most relevant chunks...")
-
-    results = collection.query(
-        query_embeddings=[question_embedding],
-        n_results=2
-    )
+    try:
+        results = retrieve_relevant_chunks(question, top_k=3)
+    except Exception as error:
+        print(f"Error: {error}")
+        return
 
     print("\nSearch results:")
 
-    documents = results["documents"][0]
-    metadatas = results["metadatas"][0]
-    distances = results["distances"][0]
-
-    for index, document in enumerate(documents):
+    for index, chunk in enumerate(results, start=1):
         print("\n----------------------")
-        print(f"Result {index + 1}")
-        print(f"Source: {metadatas[index]['source']}")
-        print(f"Chunk number: {metadatas[index]['chunk_number']}")
-        print(f"Distance: {distances[index]}")
+        print(f"Result {index}")
+        print(f"Source: {chunk['source']}")
+        print(f"Chunk number: {chunk['chunk_number']}")
+        print(f"Page number: {chunk.get('page_number')}")
+        print(f"Distance: {chunk['distance']}")
         print("Text preview:")
-        print(document[:700])
+        print(chunk["text"][:700])
+
+
+if __name__ == "__main__":
+    main()

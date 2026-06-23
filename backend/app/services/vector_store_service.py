@@ -1,0 +1,142 @@
+from typing import Any
+
+import chromadb
+from sentence_transformers import SentenceTransformer
+
+from app.config import (
+    CHROMA_DB_PATH,
+    COLLECTION_NAME,
+    DEFAULT_TOP_K,
+    EMBEDDING_MODEL_NAME,
+)
+
+_model: SentenceTransformer | None = None
+
+
+def get_embedding_model() -> SentenceTransformer:
+    global _model
+
+    if _model is None:
+        _model = SentenceTransformer(EMBEDDING_MODEL_NAME)
+
+    return _model
+
+
+def get_chroma_client() -> chromadb.PersistentClient:
+    CHROMA_DB_PATH.mkdir(parents=True, exist_ok=True)
+    return chromadb.PersistentClient(path=str(CHROMA_DB_PATH))
+
+
+def reset_collection(collection_name: str = COLLECTION_NAME) -> chromadb.Collection:
+    client = get_chroma_client()
+
+    try:
+        client.delete_collection(name=collection_name)
+    except Exception:
+        pass
+
+    return client.create_collection(name=collection_name)
+
+
+def get_collection(collection_name: str = COLLECTION_NAME) -> chromadb.Collection:
+    client = get_chroma_client()
+
+    try:
+        return client.get_collection(name=collection_name)
+    except Exception as error:
+        raise RuntimeError(
+            f"ChromaDB collection '{collection_name}' not found. "
+            "Run the ingestion pipeline first."
+        ) from error
+
+
+def store_chunks_in_chroma(
+    chunks: list[dict[str, Any]],
+    collection_name: str = COLLECTION_NAME,
+    reset: bool = True,
+) -> int:
+    """
+    Generate embeddings for chunks and store them in ChromaDB with metadata.
+    Returns the number of chunks stored.
+    """
+    if not chunks:
+        return 0
+
+    model = get_embedding_model()
+    collection = reset_collection(collection_name) if reset else get_collection(collection_name)
+
+    ids: list[str] = []
+    documents: list[str] = []
+    embeddings: list[list[float]] = []
+    metadatas: list[dict[str, Any]] = []
+
+    for index, chunk in enumerate(chunks):
+        chunk_text = chunk["text"]
+        metadata = dict(chunk.get("metadata", {}))
+
+        source = metadata.get("source", "unknown")
+        chunk_number = metadata.get("chunk_number", index + 1)
+        chunk_id = f"{source}__chunk_{chunk_number}"
+
+        ids.append(chunk_id)
+        documents.append(chunk_text)
+        embeddings.append(model.encode(chunk_text).tolist())
+        metadatas.append(metadata)
+
+    collection.add(
+        ids=ids,
+        documents=documents,
+        embeddings=embeddings,
+        metadatas=metadatas,
+    )
+
+    return len(chunks)
+
+
+def query_similar_chunks(
+    question: str,
+    top_k: int = DEFAULT_TOP_K,
+    collection_name: str = COLLECTION_NAME,
+) -> list[dict[str, Any]]:
+    """Search ChromaDB for the most relevant chunks."""
+    if not question or not question.strip():
+        raise ValueError("Question cannot be empty.")
+
+    if not CHROMA_DB_PATH.exists():
+        raise FileNotFoundError(
+            f"ChromaDB folder not found: {CHROMA_DB_PATH}. "
+            "Run the ingestion pipeline first."
+        )
+
+    model = get_embedding_model()
+    question_embedding = model.encode(question).tolist()
+    collection = get_collection(collection_name)
+
+    results = collection.query(
+        query_embeddings=[question_embedding],
+        n_results=top_k,
+    )
+
+    documents = results.get("documents", [[]])[0]
+    metadatas = results.get("metadatas", [[]])[0]
+    distances = results.get("distances", [[]])[0]
+
+    retrieved_chunks = []
+
+    for index, document in enumerate(documents):
+        metadata = metadatas[index] if index < len(metadatas) else {}
+        distance = distances[index] if index < len(distances) else None
+
+        retrieved_chunks.append(
+            {
+                "text": document,
+                "source": metadata.get("source", "unknown"),
+                "chunk_number": metadata.get("chunk_number", "unknown"),
+                "page_number": metadata.get("page_number"),
+                "page_end": metadata.get("page_end"),
+                "distance": distance,
+                "metadata": metadata,
+            }
+        )
+
+    return retrieved_chunks

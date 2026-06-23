@@ -1,69 +1,39 @@
+import sys
 from pathlib import Path
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
+BACKEND_ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(BACKEND_ROOT))
+
+from app.config import SAMPLE_DOCS_PATH
+from app.services.pdf_processor_service import clean_text, process_pdf_to_chunks
 
 
-def clean_text(text: str) -> str:
-    """
-    Basic cleaning:
-    - Remove extra spaces
-    - Remove empty lines
-    """
-    lines = text.splitlines()
-    cleaned_lines = []
+def main() -> None:
+    pdf_path = SAMPLE_DOCS_PATH / "company_policy.pdf"
+    output_path = SAMPLE_DOCS_PATH / "chunks.txt"
 
-    for line in lines:
-        line = line.strip()
+    if not pdf_path.exists():
+        print("PDF not found. Place company_policy.pdf in sample_docs/.")
+        return
 
-        if line:
-            cleaned_lines.append(line)
+    chunks = process_pdf_to_chunks(pdf_path)
 
-    return " ".join(cleaned_lines)
+    with output_path.open("w", encoding="utf-8") as file:
+        for chunk in chunks:
+            metadata = chunk["metadata"]
+            file.write(f"\n\n--- CHUNK {metadata['chunk_number']} ---\n")
+            file.write(f"Source: {metadata['source']}\n")
+            file.write(f"Page: {metadata.get('page_number')}\n")
+            file.write(chunk["text"])
 
+    cleaned_preview = clean_text(chunks[0]["text"]) if chunks else ""
 
-def split_text_into_chunks(text: str, chunk_size: int = 500, overlap: int = 100):
-    """
-    Split text into chunks using words.
-    chunk_size = number of words per chunk
-    overlap = repeated words between chunks
-    """
-    words = text.split()
-    chunks = []
-
-    start = 0
-
-    while start < len(words):
-        end = start + chunk_size
-        chunk_words = words[start:end]
-        chunk_text = " ".join(chunk_words)
-
-        chunks.append(chunk_text)
-
-        start = end - overlap
-
-    return chunks
+    print("Text cleaned and split successfully.")
+    print(f"Number of chunks created: {len(chunks)}")
+    print(f"Chunks saved to: {output_path}")
+    print("\nFirst chunk preview:")
+    print(cleaned_preview[:500])
 
 
 if __name__ == "__main__":
-    input_path = PROJECT_ROOT / "sample_docs" / "extracted_text.txt"
-    output_path = PROJECT_ROOT / "sample_docs" / "chunks.txt"
-
-    if not input_path.exists():
-        print("Extracted text file not found.")
-        print("Run test_pdf_extraction.py first.")
-    else:
-        raw_text = input_path.read_text(encoding="utf-8")
-
-        cleaned_text = clean_text(raw_text)
-        chunks = split_text_into_chunks(cleaned_text)
-
-        with open(output_path, "w", encoding="utf-8") as file:
-            for index, chunk in enumerate(chunks, start=1):
-                file.write(f"\n\n--- CHUNK {index} ---\n")
-                file.write(chunk)
-
-        print("Text cleaned and split successfully.")
-        print(f"Number of chunks created: {len(chunks)}")
-        print(f"Chunks saved to: {output_path}")
-        print("\nFirst chunk preview:")
-        print(chunks[0][:500])
+    main()

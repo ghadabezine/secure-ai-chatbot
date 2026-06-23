@@ -16,7 +16,9 @@ client = Groq(
 def _build_messages(message: str, context_chunks: list[dict[str, Any]] | None = None):
     if context_chunks:
         context_text = "\n\n".join(
-            f"[Source: {chunk['source']}, chunk {chunk['chunk_number']}]\n{chunk['text']}"
+            f"[Source: {chunk['source']}, chunk {chunk['chunk_number']}"
+            f"{', page ' + str(chunk['page_number']) if chunk.get('page_number') else ''}"
+            f"]\n{chunk['text']}"
             for chunk in context_chunks
         )
 

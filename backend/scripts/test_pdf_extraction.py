@@ -1,39 +1,32 @@
+import sys
 from pathlib import Path
 
-import fitz  # PyMuPDF
+BACKEND_ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(BACKEND_ROOT))
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
+from app.config import SAMPLE_DOCS_PATH
+from app.services.pdf_processor_service import extract_text_from_pdf, process_pdf_to_chunks
 
 
-def extract_text_from_pdf(pdf_path: str) -> str:
-    """
-    Extract text from a PDF file.
-    """
-    document = fitz.open(pdf_path)
-    full_text = ""
-
-    for page_number, page in enumerate(document, start=1):
-        page_text = page.get_text()
-        full_text += f"\n\n--- Page {page_number} ---\n"
-        full_text += page_text
-
-    document.close()
-    return full_text
-
-if __name__ == "__main__":
-    pdf_path = PROJECT_ROOT / "sample_docs" / "company_policy.pdf"
+def main() -> None:
+    pdf_path = SAMPLE_DOCS_PATH / "company_policy.pdf"
 
     if not pdf_path.exists():
         print(f"File not found: {pdf_path}")
-    else:
-        text = extract_text_from_pdf(str(pdf_path))
+        return
 
-        output_path = PROJECT_ROOT / "sample_docs" / "extracted_text.txt"
+    text = extract_text_from_pdf(pdf_path)
+    output_path = SAMPLE_DOCS_PATH / "extracted_text.txt"
+    output_path.write_text(text, encoding="utf-8")
 
-        with open(output_path, "w", encoding="utf-8") as file:
-            file.write(text)
+    chunks = process_pdf_to_chunks(pdf_path)
 
-        print("PDF text extracted successfully.")
-        print(f"Text saved to: {output_path}")
-        print("First 1000 characters:")
-        print(text[:1000])
+    print("PDF text extracted successfully.")
+    print(f"Text saved to: {output_path}")
+    print(f"Chunks prepared with metadata: {len(chunks)}")
+    print("First 1000 characters:")
+    print(text[:1000])
+
+
+if __name__ == "__main__":
+    main()

@@ -1,74 +1,30 @@
+import sys
 from pathlib import Path
 
-import chromadb
-from sentence_transformers import SentenceTransformer
+BACKEND_ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(BACKEND_ROOT))
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
+from app.config import SAMPLE_DOCS_PATH
+from app.services.pdf_processor_service import process_pdf_to_chunks
+from app.services.vector_store_service import store_chunks_in_chroma
 
 
-def read_chunks(chunks_file: str):
-    """
-    Read chunks from chunks.txt and return them as a list.
-    """
-    text = Path(chunks_file).read_text(encoding="utf-8")
+def main() -> None:
+    pdf_path = SAMPLE_DOCS_PATH / "company_policy.pdf"
 
-    raw_chunks = text.split("--- CHUNK")
+    if not pdf_path.exists():
+        print("PDF not found. Run test_pdf_extraction.py first.")
+        return
 
-    chunks = []
+    print("Processing PDF into chunks...")
+    chunks = process_pdf_to_chunks(pdf_path)
+    print(f"Number of chunks prepared: {len(chunks)}")
 
-    for raw_chunk in raw_chunks:
-        raw_chunk = raw_chunk.strip()
+    print("Generating embeddings and storing chunks in ChromaDB...")
+    stored_count = store_chunks_in_chroma(chunks, reset=True)
 
-        if raw_chunk:
-            # Remove the chunk number line
-            parts = raw_chunk.split("---", 1)
-
-            if len(parts) == 2:
-                chunk_text = parts[1].strip()
-            else:
-                chunk_text = raw_chunk
-
-            chunks.append(chunk_text)
-
-    return chunks
+    print(f"Chunks stored successfully in ChromaDB: {stored_count}")
 
 
 if __name__ == "__main__":
-    print("Loading chunks...")
-
-    chunks_path = PROJECT_ROOT / "sample_docs" / "chunks.txt"
-
-    if not chunks_path.exists():
-        print("chunks.txt not found. Run chunk_text.py first.")
-        exit()
-
-    chunks = read_chunks(str(chunks_path))
-
-    print(f"Number of chunks loaded: {len(chunks)}")
-
-    print("Loading embedding model...")
-    model = SentenceTransformer("all-MiniLM-L6-v2")
-
-    print("Creating ChromaDB client...")
-    client = chromadb.PersistentClient(path=str(PROJECT_ROOT / "chroma_db"))
-
-    collection = client.get_or_create_collection(name="company_policy")
-
-    print("Generating embeddings and storing chunks...")
-
-    for index, chunk in enumerate(chunks):
-        embedding = model.encode(chunk).tolist()
-
-        collection.add(
-            ids=[f"chunk_{index + 1}"],
-            embeddings=[embedding],
-            documents=[chunk],
-            metadatas=[
-                {
-                    "source": "company_policy.pdf",
-                    "chunk_number": index + 1
-                }
-            ]
-        )
-
-    print("Chunks stored successfully in ChromaDB.")
+    main()
