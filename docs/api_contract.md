@@ -110,11 +110,52 @@ const response = await fetch("http://localhost:8000/chat", {
 const data = await response.json();
 ```
 
-## Future Endpoints (not implemented in Sprint 1)
+---
+
+### POST /documents/upload
+
+Upload a PDF for ingestion into ChromaDB.
+
+**Request:** `multipart/form-data` with field `file` (PDF only)
+
+**Response `200`**
+
+```json
+{
+  "filename": "company_policy.pdf",
+  "status": "processed",
+  "num_chunks": 2,
+  "message": "'company_policy.pdf' processed into 2 chunks and stored in ChromaDB"
+}
+```
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `filename` | string | Saved PDF filename |
+| `status` | string | `"processed"` on success |
+| `num_chunks` | integer | Number of chunks stored |
+| `message` | string | Human-readable summary |
+
+**Error responses**
+
+| Status | Condition |
+|--------|-----------|
+| `400` | Invalid file type, empty file, or missing filename |
+| `413` | File exceeds 10 MB limit |
+| `422` | No extractable text or PDF processing failed |
+| `503` | ChromaDB storage failed |
+
+**Example (curl)**
+
+```bash
+curl -X POST http://localhost:8000/documents/upload \
+  -F "file=@sample_docs/company_policy.pdf"
+```
+
+## Future Endpoints
 
 | Method | Path | Purpose |
 |--------|------|---------|
-| POST | `/documents/upload` | Upload PDF for ingestion |
 | GET | `/documents` | List indexed documents |
 | DELETE | `/documents/{id}` | Remove document from index |
 

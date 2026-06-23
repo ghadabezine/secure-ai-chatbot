@@ -38,6 +38,11 @@ def reset_collection(collection_name: str = COLLECTION_NAME) -> chromadb.Collect
     return client.create_collection(name=collection_name)
 
 
+def ensure_collection(collection_name: str = COLLECTION_NAME) -> chromadb.Collection:
+    client = get_chroma_client()
+    return client.get_or_create_collection(name=collection_name)
+
+
 def get_collection(collection_name: str = COLLECTION_NAME) -> chromadb.Collection:
     client = get_chroma_client()
 
@@ -77,6 +82,47 @@ def store_chunks_in_chroma(
         source = metadata.get("source", "unknown")
         chunk_number = metadata.get("chunk_number", index + 1)
         chunk_id = f"{source}__chunk_{chunk_number}"
+
+        ids.append(chunk_id)
+        documents.append(chunk_text)
+        embeddings.append(model.encode(chunk_text).tolist())
+        metadatas.append(metadata)
+
+    collection.add(
+        ids=ids,
+        documents=documents,
+        embeddings=embeddings,
+        metadatas=metadatas,
+    )
+
+    return len(chunks)
+
+
+def append_chunks_to_chroma(
+    chunks: list[dict[str, Any]],
+    collection_name: str = COLLECTION_NAME,
+) -> int:
+    """Add new chunks to an existing collection without deleting prior data."""
+    if not chunks:
+        return 0
+
+    import uuid
+
+    model = get_embedding_model()
+    collection = ensure_collection(collection_name)
+
+    ids: list[str] = []
+    documents: list[str] = []
+    embeddings: list[list[float]] = []
+    metadatas: list[dict[str, Any]] = []
+
+    for index, chunk in enumerate(chunks):
+        chunk_text = chunk["text"]
+        metadata = dict(chunk.get("metadata", {}))
+
+        source = metadata.get("source", "unknown")
+        chunk_number = metadata.get("chunk_number", index + 1)
+        chunk_id = f"{source}__{uuid.uuid4().hex[:8]}__chunk_{chunk_number}"
 
         ids.append(chunk_id)
         documents.append(chunk_text)
