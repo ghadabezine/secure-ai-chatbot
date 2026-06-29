@@ -38,6 +38,51 @@ def extract_text_from_pdf(pdf_path: str | Path) -> str:
     return "".join(parts)
 
 
+<<<<<<< HEAD
+def remove_boilerplate(text: str) -> str:
+    """
+    Remove PDF boilerplate noise before chunking:
+    - Page markers added by extract_text_from_pdf (--- Page X ---)
+    - Standalone page numbers (e.g. lines that are just "1", "2", "42")
+    - Very short lines (1-2 words) that are likely headers/footers repeated
+    - Repeated consecutive lines
+    """
+    # Remove "--- Page X ---" markers
+    text = re.sub(r"---\s*Page\s*\d+\s*---", "", text)
+
+    # Normalize whitespace
+    text = text.replace("\r\n", "\n").replace("\r", "\n")
+    text = re.sub(r"[ \t]+", " ", text)
+
+    lines = [line.strip() for line in text.split("\n")]
+    cleaned_lines = []
+    previous_line = None
+
+    for line in lines:
+        # Skip empty lines
+        if not line:
+            continue
+
+        # Skip standalone page numbers (pure digits)
+        if re.fullmatch(r"\d{1,4}", line):
+            continue
+
+        # Skip very short lines likely to be boilerplate (1-3 words, under 20 chars)
+        if len(line) < 20 and len(line.split()) <= 3:
+            continue
+
+        # Skip repeated consecutive lines
+        if line == previous_line:
+            continue
+
+        cleaned_lines.append(line)
+        previous_line = line
+
+    return " ".join(cleaned_lines)
+
+
+=======
+>>>>>>> 0733bf046ad5d69f03132d87cbb84a119833d8c5
 def clean_text(text: str) -> str:
     """
     Clean extracted text:
@@ -130,12 +175,22 @@ def chunk_pages_with_metadata(
 ) -> list[dict[str, Any]]:
     """
     Build chunks from page-level text while preserving page metadata.
+<<<<<<< HEAD
+    Applies boilerplate removal before chunking.
+=======
+>>>>>>> 0733bf046ad5d69f03132d87cbb84a119833d8c5
     Tracks primary page and page range when a chunk spans pages.
     """
     words_with_pages: list[dict[str, Any]] = []
 
     for page in pages:
+<<<<<<< HEAD
+        # Apply boilerplate removal on top of basic cleaning
+        raw_text = page.get("text", "")
+        cleaned_page_text = remove_boilerplate(clean_text(raw_text))
+=======
         cleaned_page_text = clean_text(page.get("text", ""))
+>>>>>>> 0733bf046ad5d69f03132d87cbb84a119833d8c5
         page_number = page.get("page_number")
 
         for word in cleaned_page_text.split():
@@ -192,7 +247,11 @@ def process_pdf_to_chunks(
     chunk_size: int = DEFAULT_CHUNK_SIZE,
     overlap: int = DEFAULT_CHUNK_OVERLAP,
 ) -> list[dict[str, Any]]:
+<<<<<<< HEAD
+    """Full PDF pipeline: extract pages, clean, remove boilerplate, chunk with metadata."""
+=======
     """Full PDF pipeline: extract pages, clean, chunk with metadata."""
+>>>>>>> 0733bf046ad5d69f03132d87cbb84a119833d8c5
     pdf_path = Path(pdf_path)
     pages = extract_pages_from_pdf(pdf_path)
 
@@ -201,4 +260,8 @@ def process_pdf_to_chunks(
         source=pdf_path.name,
         chunk_size=chunk_size,
         overlap=overlap,
+<<<<<<< HEAD
     )
+=======
+    )
+>>>>>>> 0733bf046ad5d69f03132d87cbb84a119833d8c5

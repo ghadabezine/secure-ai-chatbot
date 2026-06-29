@@ -10,6 +10,13 @@ from app.config import (
     EMBEDDING_MODEL_NAME,
 )
 
+<<<<<<< HEAD
+# Chunks with distance above this threshold are considered irrelevant and filtered out.
+# ChromaDB uses L2 distance: lower = more similar. Typical range is 0.0 (identical) to 2.0+
+DISTANCE_THRESHOLD = 1.2
+
+=======
+>>>>>>> 0733bf046ad5d69f03132d87cbb84a119833d8c5
 _model: SentenceTransformer | None = None
 
 
@@ -139,12 +146,67 @@ def append_chunks_to_chroma(
     return len(chunks)
 
 
+<<<<<<< HEAD
+def delete_chunks_by_source(
+    source: str,
+    collection_name: str = COLLECTION_NAME,
+) -> int:
+    """
+    Delete all chunks belonging to a specific source file from ChromaDB.
+    Returns the number of chunks deleted.
+    """
+    collection = get_collection(collection_name)
+
+    results = collection.get(where={"source": source})
+    ids_to_delete = results.get("ids", [])
+
+    if not ids_to_delete:
+        return 0
+
+    collection.delete(ids=ids_to_delete)
+    return len(ids_to_delete)
+
+
+def list_indexed_sources(
+    collection_name: str = COLLECTION_NAME,
+) -> list[dict[str, Any]]:
+    """
+    List all unique source files indexed in ChromaDB with their chunk count.
+    Returns a list of dicts: {source, chunk_count}
+    """
+    collection = get_collection(collection_name)
+    results = collection.get(include=["metadatas"])
+
+    metadatas = results.get("metadatas", [])
+
+    source_counts: dict[str, int] = {}
+    for metadata in metadatas:
+        source = metadata.get("source", "unknown")
+        source_counts[source] = source_counts.get(source, 0) + 1
+
+    return [
+        {"source": source, "chunk_count": count}
+        for source, count in sorted(source_counts.items())
+    ]
+
+
+=======
+>>>>>>> 0733bf046ad5d69f03132d87cbb84a119833d8c5
 def query_similar_chunks(
     question: str,
     top_k: int = DEFAULT_TOP_K,
     collection_name: str = COLLECTION_NAME,
+<<<<<<< HEAD
+    distance_threshold: float = DISTANCE_THRESHOLD,
+) -> list[dict[str, Any]]:
+    """
+    Search ChromaDB for the most relevant chunks.
+    Filters out chunks whose distance exceeds distance_threshold.
+    """
+=======
 ) -> list[dict[str, Any]]:
     """Search ChromaDB for the most relevant chunks."""
+>>>>>>> 0733bf046ad5d69f03132d87cbb84a119833d8c5
     if not question or not question.strip():
         raise ValueError("Question cannot be empty.")
 
@@ -173,6 +235,13 @@ def query_similar_chunks(
         metadata = metadatas[index] if index < len(metadatas) else {}
         distance = distances[index] if index < len(distances) else None
 
+<<<<<<< HEAD
+        # Filter out chunks that are too far (not relevant enough)
+        if distance is not None and distance > distance_threshold:
+            continue
+
+=======
+>>>>>>> 0733bf046ad5d69f03132d87cbb84a119833d8c5
         retrieved_chunks.append(
             {
                 "text": document,
@@ -185,4 +254,8 @@ def query_similar_chunks(
             }
         )
 
+<<<<<<< HEAD
     return retrieved_chunks
+=======
+    return retrieved_chunks
+>>>>>>> 0733bf046ad5d69f03132d87cbb84a119833d8c5
