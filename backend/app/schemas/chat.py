@@ -15,4 +15,6 @@ class ChatResponse(BaseModel):
     answer: str
     timestamp: str
     risk_level: str | None = None
+    blocked: bool = False
+    security_reasons: list[str] = []
     sources: list[SourceItem]

@@ -2,7 +2,22 @@ import { useEffect, useRef, useState } from "react";
 import { sendChatMessage } from "./api/chat.js";
 
 function formatSource(source) {
-  return `${source.source} (chunk ${source.chunk_number})`;
+  const page =
+    source.page_number != null ? `, page ${source.page_number}` : "";
+  return `${source.source} (chunk ${source.chunk_number}${page})`;
+}
+
+function RiskBadge({ riskLevel, blocked }) {
+  if (!riskLevel) {
+    return null;
+  }
+
+  const label = blocked ? "High risk · Blocked" : `${riskLevel} risk`;
+  return (
+    <span className={`risk-badge risk-${riskLevel}${blocked ? " blocked" : ""}`}>
+      {label}
+    </span>
+  );
 }
 
 export default function App() {
@@ -38,6 +53,9 @@ export default function App() {
           content: data.answer,
           sources: data.sources || [],
           timestamp: data.timestamp,
+          riskLevel: data.risk_level,
+          blocked: data.blocked ?? false,
+          securityReasons: data.security_reasons || [],
         },
       ]);
     } catch (err) {
@@ -51,7 +69,7 @@ export default function App() {
     <div className="app">
       <header className="header">
         <h1>Secure AI Chatbot</h1>
-        <p>Ask questions about company documents</p>
+        <p>Ask questions about company documents — security layer active</p>
       </header>
 
       <main className="chat-panel">
@@ -65,12 +83,27 @@ export default function App() {
           {messages.map((message, index) => (
             <div
               key={`${message.role}-${index}`}
-              className={`message message-${message.role}`}
+              className={`message message-${message.role}${
+                message.blocked ? " message-blocked" : ""
+              }`}
             >
-              <div className="message-label">
-                {message.role === "user" ? "You" : "Assistant"}
+              <div className="message-header">
+                <span className="message-label">
+                  {message.role === "user" ? "You" : "Assistant"}
+                </span>
+                {message.role === "assistant" && (
+                  <RiskBadge
+                    riskLevel={message.riskLevel}
+                    blocked={message.blocked}
+                  />
+                )}
               </div>
               <div className="message-content">{message.content}</div>
+              {message.securityReasons?.length > 0 && (
+                <div className="message-security-reasons">
+                  Security: {message.securityReasons.join(" ")}
+                </div>
+              )}
               {message.sources?.length > 0 && (
                 <div className="message-sources">
                   <span>Sources:</span>

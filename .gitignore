@@ -10,3 +10,4 @@ node_modules/
 frontend/dist/
 uploaded_docs/*
 !uploaded_docs/.gitkeep
+logs/

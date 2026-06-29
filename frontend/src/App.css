@@ -82,8 +82,58 @@ body {
 .message-label {
   font-size: 0.75rem;
   font-weight: 600;
-  margin-bottom: 6px;
   opacity: 0.85;
+}
+
+.message-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+  flex-wrap: wrap;
+}
+
+.risk-badge {
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+  text-transform: capitalize;
+  white-space: nowrap;
+}
+
+.risk-low {
+  background: #14532d;
+  color: #bbf7d0;
+  border: 1px solid #22c55e;
+}
+
+.risk-medium {
+  background: #78350f;
+  color: #fde68a;
+  border: 1px solid #f59e0b;
+}
+
+.risk-high {
+  background: #7f1d1d;
+  color: #fecaca;
+  border: 1px solid #ef4444;
+}
+
+.risk-badge.blocked {
+  background: #450a0a;
+  color: #fca5a5;
+  border: 1px solid #dc2626;
+}
+
+.message-blocked {
+  border: 1px solid #dc2626;
+  background: #3f1515;
+}
+
+.message-label {
+  margin-bottom: 0;
 }
 
 .message-content {
@@ -100,6 +150,13 @@ body {
   margin-top: 10px;
   font-size: 0.8rem;
   color: #cbd5e1;
+}
+
+.message-security-reasons {
+  margin-top: 8px;
+  font-size: 0.78rem;
+  color: #fde68a;
+  font-style: italic;
 }
 
 .message-sources ul {

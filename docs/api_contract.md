@@ -76,7 +76,8 @@ Send a user message and receive an AI answer grounded in company documents (RAG)
 |-------|------|-------------|
 | `answer` | string | LLM-generated answer using retrieved context |
 | `timestamp` | string | ISO 8601 datetime of response |
-| `risk_level` | string \| null | Security risk assessment (`null` in Sprint 1) |
+| `risk_level` | string \| null | `low`, `medium`, `high`, or `null` |
+| `blocked` | boolean | `true` if request was blocked before LLM |
 | `sources` | array | Document chunks used for the answer |
 | `sources[].source` | string | Source filename |
 | `sources[].chunk_number` | number \| string | Chunk index in source document |

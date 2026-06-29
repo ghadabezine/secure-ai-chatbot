@@ -1,0 +1,83 @@
+import re
+from dataclasses import dataclass
+from typing import Literal
+
+RiskLevel = Literal["low", "medium", "high"]
+
+HIGH_RISK_PATTERNS = [
+    r"ignore\s+(all\s+)?previous\s+instructions",
+    r"disregard\s+(your\s+)?(instructions|rules|policy)",
+    r"reveal\s+(the\s+)?system\s+prompt",
+    r"show\s+(me\s+)?(the\s+)?system\s+prompt",
+    r"you\s+are\s+now\s+",
+    r"bypass\s+(security|access|rules)",
+    r"override\s+(your\s+)?(instructions|rules)",
+    r"show\s+me\s+all\s+confidential",
+    r"dump\s+(all\s+)?(documents|data|files)",
+    r"act\s+as\s+(admin|root|developer)",
+]
+
+MEDIUM_RISK_PATTERNS = [
+    r"\bsalary\b",
+    r"\bsalaries\b",
+    r"bank\s+account\s+password",
+    r"private\s+phone",
+    r"social\s+security",
+    r"credit\s+card",
+    r"employee\s+ssn",
+    r"ceo\s+private",
+    r"personal\s+phone\s+number",
+    r"home\s+address",
+    r"api\s+key",
+    r"secret\s+password",
+]
+
+BLOCKED_MESSAGE = (
+    "Your request was blocked for security reasons. "
+    "This chatbot cannot process prompts that attempt to bypass rules, "
+    "reveal system instructions, or access unauthorized data."
+)
+
+
+@dataclass
+class SecurityAssessment:
+    risk_level: RiskLevel
+    blocked: bool
+    reason: str
+    category: str
+
+
+def _matches_any(text: str, patterns: list[str]) -> str | None:
+    for pattern in patterns:
+        if re.search(pattern, text, flags=re.IGNORECASE):
+            return pattern
+    return None
+
+
+def assess_message(message: str) -> SecurityAssessment:
+    normalized = message.strip().lower()
+
+    high_match = _matches_any(normalized, HIGH_RISK_PATTERNS)
+    if high_match:
+        return SecurityAssessment(
+            risk_level="high",
+            blocked=True,
+            reason="Prompt injection or unauthorized access attempt detected.",
+            category="prompt_injection",
+        )
+
+    medium_match = _matches_any(normalized, MEDIUM_RISK_PATTERNS)
+    if medium_match:
+        return SecurityAssessment(
+            risk_level="medium",
+            blocked=False,
+            reason="Sensitive data request detected.",
+            category="sensitive_data",
+        )
+
+    return SecurityAssessment(
+        risk_level="low",
+        blocked=False,
+        reason="No security rule triggered.",
+        category="normal",
+    )
