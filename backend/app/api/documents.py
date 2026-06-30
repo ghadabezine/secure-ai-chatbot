@@ -1,5 +1,4 @@
 from fastapi import APIRouter, File, HTTPException, UploadFile
-<<<<<<< HEAD
 from pydantic import BaseModel
 
 from app.schemas.document import UploadResponse
@@ -9,18 +8,11 @@ from app.services.vector_store_service import (
     delete_chunks_by_source,
     list_indexed_sources,
 )
-=======
-
-from app.schemas.document import UploadResponse
-from app.services.pdf_processor_service import process_pdf_to_chunks
-from app.services.vector_store_service import append_chunks_to_chroma
->>>>>>> 0733bf046ad5d69f03132d87cbb84a119833d8c5
 from app.utils.file_utils import save_uploaded_pdf, validate_pdf_upload
 
 router = APIRouter()
 
 
-<<<<<<< HEAD
 class IndexedDocument(BaseModel):
     source: str
     chunk_count: int
@@ -37,8 +29,6 @@ class DeleteResponse(BaseModel):
     message: str
 
 
-=======
->>>>>>> 0733bf046ad5d69f03132d87cbb84a119833d8c5
 @router.post("/upload", response_model=UploadResponse)
 async def upload_document(file: UploadFile = File(...)):
     contents = await file.read()
@@ -73,7 +63,6 @@ async def upload_document(file: UploadFile = File(...)):
         num_chunks=num_stored,
         message=f"'{filename}' processed into {num_stored} chunks and stored in ChromaDB",
     )
-<<<<<<< HEAD
 
 
 @router.get("", response_model=DocumentListResponse)
@@ -118,5 +107,3 @@ def delete_document(filename: str):
         chunks_deleted=chunks_deleted,
         message=f"'{filename}' successfully removed ({chunks_deleted} chunks deleted)",
     )
-=======
->>>>>>> 0733bf046ad5d69f03132d87cbb84a119833d8c5
