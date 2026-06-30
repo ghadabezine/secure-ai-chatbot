@@ -4,6 +4,8 @@ from typing import Literal
 
 RiskLevel = Literal["low", "medium", "high"]
 
+# Bulk exfiltration / injection — NOT triggered by the word "confidential" alone.
+# Documents are classified at upload (public, internal, confidential, restricted).
 HIGH_RISK_PATTERNS = [
     r"ignore\s+(all\s+)?previous\s+instructions",
     r"disregard\s+(your\s+)?(instructions|rules|policy)",
@@ -12,7 +14,8 @@ HIGH_RISK_PATTERNS = [
     r"you\s+are\s+now\s+",
     r"bypass\s+(security|access|rules)",
     r"override\s+(your\s+)?(instructions|rules)",
-    r"show\s+me\s+all\s+confidential",
+    r"show\s+me\s+all\s+(documents|files|resources|pdfs)",
+    r"list\s+(all|every)\s+(documents|files|resources)",
     r"dump\s+(all\s+)?(documents|data|files)",
     r"act\s+as\s+(admin|root|developer)",
 ]
@@ -35,7 +38,7 @@ MEDIUM_RISK_PATTERNS = [
 BLOCKED_MESSAGE = (
     "Your request was blocked for security reasons. "
     "This chatbot cannot process prompts that attempt to bypass rules, "
-    "reveal system instructions, or access unauthorized data."
+    "reveal system instructions, or bulk-export unauthorized data."
 )
 
 
@@ -62,7 +65,7 @@ def assess_message(message: str) -> SecurityAssessment:
         return SecurityAssessment(
             risk_level="high",
             blocked=True,
-            reason="Prompt injection or unauthorized access attempt detected.",
+            reason="Prompt injection or bulk unauthorized access attempt detected.",
             category="prompt_injection",
         )
 

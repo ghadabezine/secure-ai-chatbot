@@ -7,16 +7,12 @@ from app.config import (
     CHROMA_DB_PATH,
     COLLECTION_NAME,
     DEFAULT_TOP_K,
+    DEFAULT_USER_CLEARANCE,
+    DISTANCE_THRESHOLD,
     EMBEDDING_MODEL_NAME,
 )
+from app.models.classification import can_access, normalize_classification
 
-<<<<<<< HEAD
-# Chunks with distance above this threshold are considered irrelevant and filtered out.
-# ChromaDB uses L2 distance: lower = more similar. Typical range is 0.0 (identical) to 2.0+
-DISTANCE_THRESHOLD = 1.2
-
-=======
->>>>>>> 0733bf046ad5d69f03132d87cbb84a119833d8c5
 _model: SentenceTransformer | None = None
 
 
@@ -146,67 +142,33 @@ def append_chunks_to_chroma(
     return len(chunks)
 
 
-<<<<<<< HEAD
-def delete_chunks_by_source(
-    source: str,
-    collection_name: str = COLLECTION_NAME,
-) -> int:
-    """
-    Delete all chunks belonging to a specific source file from ChromaDB.
-    Returns the number of chunks deleted.
-    """
-    collection = get_collection(collection_name)
-
-    results = collection.get(where={"source": source})
-    ids_to_delete = results.get("ids", [])
-
-    if not ids_to_delete:
-        return 0
-
-    collection.delete(ids=ids_to_delete)
-    return len(ids_to_delete)
-
-
-def list_indexed_sources(
-    collection_name: str = COLLECTION_NAME,
+def filter_chunks_by_clearance(
+    chunks: list[dict[str, Any]],
+    user_clearance: str = DEFAULT_USER_CLEARANCE,
 ) -> list[dict[str, Any]]:
-    """
-    List all unique source files indexed in ChromaDB with their chunk count.
-    Returns a list of dicts: {source, chunk_count}
-    """
-    collection = get_collection(collection_name)
-    results = collection.get(include=["metadatas"])
-
-    metadatas = results.get("metadatas", [])
-
-    source_counts: dict[str, int] = {}
-    for metadata in metadatas:
-        source = metadata.get("source", "unknown")
-        source_counts[source] = source_counts.get(source, 0) + 1
+    clearance = normalize_classification(user_clearance)
 
     return [
-        {"source": source, "chunk_count": count}
-        for source, count in sorted(source_counts.items())
+        chunk
+        for chunk in chunks
+        if can_access(
+            clearance,
+            normalize_classification(chunk.get("classification", "internal")),
+        )
     ]
 
 
-=======
->>>>>>> 0733bf046ad5d69f03132d87cbb84a119833d8c5
 def query_similar_chunks(
     question: str,
     top_k: int = DEFAULT_TOP_K,
     collection_name: str = COLLECTION_NAME,
-<<<<<<< HEAD
+    user_clearance: str = DEFAULT_USER_CLEARANCE,
     distance_threshold: float = DISTANCE_THRESHOLD,
 ) -> list[dict[str, Any]]:
     """
     Search ChromaDB for the most relevant chunks.
-    Filters out chunks whose distance exceeds distance_threshold.
+    Filters weak matches by distance, then enforces user clearance.
     """
-=======
-) -> list[dict[str, Any]]:
-    """Search ChromaDB for the most relevant chunks."""
->>>>>>> 0733bf046ad5d69f03132d87cbb84a119833d8c5
     if not question or not question.strip():
         raise ValueError("Question cannot be empty.")
 
@@ -222,7 +184,7 @@ def query_similar_chunks(
 
     results = collection.query(
         query_embeddings=[question_embedding],
-        n_results=top_k,
+        n_results=top_k * 3,
     )
 
     documents = results.get("documents", [[]])[0]
@@ -235,13 +197,9 @@ def query_similar_chunks(
         metadata = metadatas[index] if index < len(metadatas) else {}
         distance = distances[index] if index < len(distances) else None
 
-<<<<<<< HEAD
-        # Filter out chunks that are too far (not relevant enough)
         if distance is not None and distance > distance_threshold:
             continue
 
-=======
->>>>>>> 0733bf046ad5d69f03132d87cbb84a119833d8c5
         retrieved_chunks.append(
             {
                 "text": document,
@@ -249,13 +207,59 @@ def query_similar_chunks(
                 "chunk_number": metadata.get("chunk_number", "unknown"),
                 "page_number": metadata.get("page_number"),
                 "page_end": metadata.get("page_end"),
+                "classification": metadata.get("classification", "internal"),
                 "distance": distance,
                 "metadata": metadata,
             }
         )
 
-<<<<<<< HEAD
-    return retrieved_chunks
-=======
-    return retrieved_chunks
->>>>>>> 0733bf046ad5d69f03132d87cbb84a119833d8c5
+    allowed = filter_chunks_by_clearance(retrieved_chunks, user_clearance=user_clearance)
+    return allowed[:top_k]
+
+
+def list_indexed_documents(collection_name: str = COLLECTION_NAME) -> list[dict[str, Any]]:
+    """Return unique indexed documents with chunk counts and classification."""
+    if not CHROMA_DB_PATH.exists():
+        return []
+
+    try:
+        collection = get_collection(collection_name)
+    except RuntimeError:
+        return []
+
+    data = collection.get(include=["metadatas"])
+    metadatas = data.get("metadatas") or []
+    counts: dict[str, int] = {}
+    classifications: dict[str, str] = {}
+
+    for metadata in metadatas:
+        source = metadata.get("source", "unknown")
+        counts[source] = counts.get(source, 0) + 1
+        if source not in classifications:
+            classifications[source] = metadata.get("classification", "internal")
+
+    return [
+        {
+            "filename": filename,
+            "chunk_count": count,
+            "classification": classifications.get(filename, "internal"),
+        }
+        for filename, count in sorted(counts.items())
+    ]
+
+
+def delete_document_by_source(
+    source: str,
+    collection_name: str = COLLECTION_NAME,
+) -> int:
+    """Delete all chunks for a given source filename. Returns chunks removed."""
+    collection = get_collection(collection_name)
+
+    results = collection.get(where={"source": source})
+    ids_to_delete = results.get("ids", [])
+
+    if not ids_to_delete:
+        return 0
+
+    collection.delete(ids=ids_to_delete)
+    return len(ids_to_delete)

@@ -8,17 +8,17 @@ ENV_FILE = PROJECT_ROOT / ".env"
 
 COLLECTION_NAME = "company_policy"
 EMBEDDING_MODEL_NAME = "all-MiniLM-L6-v2"
-<<<<<<< HEAD
 
-# Reduced from 500 to 200 words for more precise retrieval (Day 1)
+# Smaller chunks for more precise retrieval (colleague tuning)
 DEFAULT_CHUNK_SIZE = 200
 DEFAULT_CHUNK_OVERLAP = 50
 
 DEFAULT_TOP_K = 3
 MAX_UPLOAD_SIZE_BYTES = 10 * 1024 * 1024
-=======
-DEFAULT_CHUNK_SIZE = 500
-DEFAULT_CHUNK_OVERLAP = 100
-DEFAULT_TOP_K = 3
-MAX_UPLOAD_SIZE_BYTES = 10 * 1024 * 1024
->>>>>>> 0733bf046ad5d69f03132d87cbb84a119833d8c5
+
+# Classification defaults (user clearance vs document sensitivity)
+DEFAULT_USER_CLEARANCE = "confidential"
+DEFAULT_DOCUMENT_CLASSIFICATION = "internal"
+
+# ChromaDB L2 distance: lower = more similar. Filter weak matches above this.
+DISTANCE_THRESHOLD = 1.2

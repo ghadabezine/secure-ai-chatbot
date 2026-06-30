@@ -17,7 +17,7 @@ body {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  max-width: 900px;
+  max-width: 1200px;
   margin: 0 auto;
   padding: 24px 16px;
 }
@@ -35,6 +35,204 @@ body {
 .header p {
   margin: 0;
   color: #94a3b8;
+}
+
+.app-layout {
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  gap: 16px;
+  flex: 1;
+  min-height: 70vh;
+}
+
+.status-banner {
+  margin-bottom: 16px;
+  padding: 10px 14px;
+  background: #1e3a5f;
+  border: 1px solid #2563eb;
+  border-radius: 10px;
+  color: #bfdbfe;
+  font-size: 0.9rem;
+}
+
+.documents-panel {
+  background: #1e293b;
+  border: 1px solid #334155;
+  border-radius: 16px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 70vh;
+}
+
+.documents-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.documents-header h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.upload-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.panel-hint {
+  margin: 0;
+  font-size: 0.75rem;
+  color: #94a3b8;
+}
+
+.classification-label {
+  font-size: 0.8rem;
+  color: #cbd5e1;
+}
+
+.classification-select {
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid #475569;
+  background: #0f172a;
+  color: #e2e8f0;
+}
+
+.classification-tag {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: capitalize;
+  width: fit-content;
+}
+
+.tag-public {
+  background: #14532d;
+  color: #bbf7d0;
+}
+
+.tag-internal {
+  background: #1e3a5f;
+  color: #bfdbfe;
+}
+
+.tag-confidential {
+  background: #78350f;
+  color: #fde68a;
+}
+
+.tag-restricted {
+  background: #7f1d1d;
+  color: #fecaca;
+}
+
+.panel-message {
+  padding: 8px 10px;
+  background: #14532d;
+  border: 1px solid #22c55e;
+  border-radius: 8px;
+  color: #bbf7d0;
+  font-size: 0.82rem;
+}
+
+.panel-error {
+  padding: 8px 10px;
+  background: #7f1d1d;
+  border: 1px solid #b91c1c;
+  border-radius: 8px;
+  color: #fecaca;
+  font-size: 0.82rem;
+}
+
+.documents-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+  flex: 1;
+}
+
+.list-filter {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.empty-documents {
+  color: #94a3b8;
+  font-size: 0.85rem;
+  margin: 0;
+}
+
+.document-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px;
+  background: #0f172a;
+  border: 1px solid #334155;
+  border-radius: 10px;
+}
+
+.document-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.document-info strong {
+  font-size: 0.85rem;
+  word-break: break-word;
+}
+
+.document-info span {
+  font-size: 0.75rem;
+  color: #94a3b8;
+}
+
+.primary-button,
+.secondary-button,
+.danger-button {
+  border: none;
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-weight: 600;
+  cursor: pointer;
+  font-size: 0.85rem;
+}
+
+.primary-button {
+  background: #2563eb;
+  color: white;
+}
+
+.secondary-button {
+  background: #334155;
+  color: #e2e8f0;
+}
+
+.danger-button {
+  background: #991b1b;
+  color: #fecaca;
+  flex-shrink: 0;
+}
+
+.primary-button:disabled,
+.secondary-button:disabled,
+.danger-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .chat-panel {
@@ -83,6 +281,7 @@ body {
   font-size: 0.75rem;
   font-weight: 600;
   opacity: 0.85;
+  margin-bottom: 0;
 }
 
 .message-header {
@@ -132,10 +331,6 @@ body {
   background: #3f1515;
 }
 
-.message-label {
-  margin-bottom: 0;
-}
-
 .message-content {
   line-height: 1.5;
   white-space: pre-wrap;
@@ -152,16 +347,23 @@ body {
   color: #cbd5e1;
 }
 
-.message-security-reasons {
-  margin-top: 8px;
-  font-size: 0.78rem;
-  color: #fde68a;
-  font-style: italic;
+.message-sources span {
+  display: block;
+  font-weight: 700;
+  margin-bottom: 4px;
+  color: #e2e8f0;
 }
 
 .message-sources ul {
   margin: 6px 0 0;
   padding-left: 18px;
+}
+
+.message-security-reasons {
+  margin-top: 8px;
+  font-size: 0.78rem;
+  color: #fde68a;
+  font-style: italic;
 }
 
 .error-banner {
@@ -209,4 +411,14 @@ body {
 .input-form button:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+@media (max-width: 900px) {
+  .app-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .documents-panel {
+    min-height: auto;
+  }
 }

@@ -17,7 +17,7 @@ def main() -> None:
         return
 
     print("Running full ingestion pipeline...")
-    chunks = process_pdf_to_chunks(pdf_path)
+    chunks = process_pdf_to_chunks(pdf_path, classification="internal")
     stored_count = store_chunks_in_chroma(chunks, reset=True)
 
     print(f"Prepared chunks: {len(chunks)}")
