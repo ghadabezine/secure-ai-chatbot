@@ -1,14 +1,19 @@
 from typing import Any
 
-from app.config import DEFAULT_TOP_K
+from app.config import DEFAULT_TOP_K, DEFAULT_USER_CLEARANCE
 from app.services.vector_store_service import query_similar_chunks
 
 
 def retrieve_relevant_chunks(
     question: str,
     top_k: int = DEFAULT_TOP_K,
+    user_clearance: str = DEFAULT_USER_CLEARANCE,
 ) -> list[dict[str, Any]]:
-    return query_similar_chunks(question=question, top_k=top_k)
+    return query_similar_chunks(
+        question=question,
+        top_k=top_k,
+        user_clearance=user_clearance,
+    )
 
 
 if __name__ == "__main__":

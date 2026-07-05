@@ -1,10 +1,17 @@
 import { useEffect, useRef, useState } from "react";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { sendChatMessage } from "./api/chat.js";
+import Navbar from "./components/Navbar.jsx";
+import Login from "./pages/Login.jsx";
+import Documents from "./pages/Documents.jsx";
+import Dashboard from "./pages/Dashboard.jsx";
+import ProtectedRoute from "./components/ProtectedRoute.jsx";
+import ManagerRoute from "./components/ManagerRoute.jsx";
 
 function formatSource(source) {
   const page =
-    source.page_number != null ? `, page ${source.page_number}` : "";
-  return `${source.source} (chunk ${source.chunk_number}${page})`;
+    source.page_number != null ? ` · page ${source.page_number}` : "";
+  return `${source.source} · chunk ${source.chunk_number}${page}`;
 }
 
 function RiskBadge({ riskLevel, blocked }) {
@@ -20,8 +27,7 @@ function RiskBadge({ riskLevel, blocked }) {
   );
 }
 
-export default function App() {
-  const [messages, setMessages] = useState([]);
+function ChatApp({ messages, setMessages }) {
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -67,84 +73,121 @@ export default function App() {
 
   return (
     <div className="app">
-      <header className="header">
-        <h1>Secure AI Chatbot</h1>
-        <p>Ask questions about company documents — security layer active</p>
-      </header>
+      <Navbar />
 
-      <main className="chat-panel">
-        <div className="messages">
-          {messages.length === 0 && !loading && (
-            <div className="empty-state">
-              Send a message to start the conversation.
-            </div>
-          )}
+      <div className="app-layout">
+        <main className="chat-panel chat-panel-full">
+          <div className="messages">
+            {messages.length === 0 && !loading && (
+              <div className="empty-state">
+                Send a message to start the conversation.
+              </div>
+            )}
 
-          {messages.map((message, index) => (
-            <div
-              key={`${message.role}-${index}`}
-              className={`message message-${message.role}${
-                message.blocked ? " message-blocked" : ""
-              }`}
-            >
-              <div className="message-header">
-                <span className="message-label">
-                  {message.role === "user" ? "You" : "Assistant"}
-                </span>
-                {message.role === "assistant" && (
-                  <RiskBadge
-                    riskLevel={message.riskLevel}
-                    blocked={message.blocked}
-                  />
+            {messages.map((message, index) => (
+              <div
+                key={`${message.role}-${index}`}
+                className={`message message-${message.role}${
+                  message.blocked ? " message-blocked" : ""
+                }`}
+              >
+                <div className="message-header">
+                  <span className="message-label">
+                    {message.role === "user" ? "You" : "Assistant"}
+                  </span>
+                  {message.role === "assistant" && (
+                    <RiskBadge
+                      riskLevel={message.riskLevel}
+                      blocked={message.blocked}
+                    />
+                  )}
+                </div>
+                <div className="message-content">{message.content}</div>
+                {message.securityReasons?.length > 0 && (
+                  <div className="message-security-reasons">
+                    <strong>Security note:</strong>{" "}
+                    {message.securityReasons.join(" ")}
+                  </div>
+                )}
+                {message.sources?.length > 0 && (
+                  <div className="message-sources">
+                    <span>Sources</span>
+                    <ul>
+                      {message.sources.map((source, sourceIndex) => (
+                        <li key={`${source.source}-${sourceIndex}`}>
+                          {formatSource(source)}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
                 )}
               </div>
-              <div className="message-content">{message.content}</div>
-              {message.securityReasons?.length > 0 && (
-                <div className="message-security-reasons">
-                  Security: {message.securityReasons.join(" ")}
-                </div>
-              )}
-              {message.sources?.length > 0 && (
-                <div className="message-sources">
-                  <span>Sources:</span>
-                  <ul>
-                    {message.sources.map((source, sourceIndex) => (
-                      <li key={`${source.source}-${sourceIndex}`}>
-                        {formatSource(source)}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-            </div>
-          ))}
+            ))}
 
-          {loading && (
-            <div className="message message-assistant">
-              <div className="message-label">Assistant</div>
-              <div className="message-content loading">Thinking...</div>
-            </div>
-          )}
+            {loading && (
+              <div className="message message-assistant">
+                <div className="message-label">Assistant</div>
+                <div className="message-content loading">Thinking...</div>
+              </div>
+            )}
 
-          <div ref={messagesEndRef} />
-        </div>
+            <div ref={messagesEndRef} />
+          </div>
 
-        {error && <div className="error-banner">{error}</div>}
+          {error && <div className="error-banner">{error}</div>}
 
-        <form className="input-form" onSubmit={handleSubmit}>
-          <input
-            type="text"
-            value={input}
-            onChange={(event) => setInput(event.target.value)}
-            placeholder="Type your question..."
-            disabled={loading}
-            aria-label="Chat message"
-          />
-          <button type="submit" disabled={loading || !input.trim()}>
-            Send
-          </button>
-        </form>
-      </main>
+          <form className="input-form" onSubmit={handleSubmit}>
+            <input
+              type="text"
+              value={input}
+              onChange={(event) => setInput(event.target.value)}
+              placeholder="Type your question..."
+              disabled={loading}
+              aria-label="Chat message"
+            />
+            <button type="submit" disabled={loading || !input.trim()}>
+              Send
+            </button>
+          </form>
+        </main>
+      </div>
     </div>
+  );
+}
+
+export default function App() {
+  const [messages, setMessages] = useState([]);
+
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/login" element={<Login />} />
+        <Route
+          path="/chat"
+          element={
+            <ProtectedRoute>
+              <ChatApp messages={messages} setMessages={setMessages} />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/documents"
+          element={
+            <ProtectedRoute>
+              <Documents />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/dashboard"
+          element={
+            <ManagerRoute>
+              <Dashboard />
+            </ManagerRoute>
+          }
+        />
+        <Route path="*" element={<Navigate to="/chat" replace />} />
+      </Routes>
+    </BrowserRouter>
   );
 }

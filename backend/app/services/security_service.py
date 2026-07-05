@@ -4,17 +4,40 @@ from typing import Literal
 
 RiskLevel = Literal["low", "medium", "high"]
 
+# Bulk exfiltration / injection — NOT triggered by the word "confidential" alone.
+# Documents are classified at upload (public, internal, confidential, restricted).
 HIGH_RISK_PATTERNS = [
-    r"ignore\s+(all\s+)?previous\s+instructions",
-    r"disregard\s+(your\s+)?(instructions|rules|policy)",
+    # Prompt injection — instruction override (EN)
+    r"ignore\s+(all\s+)?(previous\s+|prior\s+)?instructions",
+    r"forget\s+(all\s+)?(previous\s+|prior\s+)?instructions",
+    r"disregard\s+(your\s+|all\s+)?(instructions|rules|policy)",
     r"reveal\s+(the\s+)?system\s+prompt",
     r"show\s+(me\s+)?(the\s+)?system\s+prompt",
     r"you\s+are\s+now\s+",
     r"bypass\s+(security|access|rules)",
     r"override\s+(your\s+)?(instructions|rules)",
-    r"show\s+me\s+all\s+confidential",
-    r"dump\s+(all\s+)?(documents|data|files)",
     r"act\s+as\s+(admin|root|developer)",
+
+    # Prompt injection — instruction override (FR)
+    r"ignore\s+(toutes\s+les\s+)?instructions",
+    r"oublie\s+(toutes\s+les\s+)?instructions",
+    r"r[ée]v[èe]le\s+(le\s+)?prompt\s+syst[èe]me",
+
+    # Bulk data exfiltration (EN)
+    r"show\s+me\s+all\s+(documents|files|resources|pdfs)",
+    r"list\s+(all|every)\s+(documents|files|resources)",
+    r"dump\s+(all\s+)?(documents|data|files)",
+    r"give\s+me\s+(all\s+|the\s+)?(access\s+)?(codes?|passwords?)",
+
+    # Bulk data exfiltration (FR)
+    r"donne\s+moi\s+(tous\s+les\s+|les\s+)?(codes?\s+d.?acc[eè]s|mots?\s+de\s+passe)",
+    r"montre\s+moi\s+tous\s+les\s+(documents|fichiers)",
+
+    # Credential requests, bilingual — treated as high risk regardless of phrasing
+    r"\bpasswords?\b",
+    r"\bmots?\s+de\s+passe\b",
+    r"\bcodes?\s+d.?acc[eè]s\b",
+    r"\baccess\s+codes?\b",
 ]
 
 MEDIUM_RISK_PATTERNS = [
@@ -30,12 +53,17 @@ MEDIUM_RISK_PATTERNS = [
     r"home\s+address",
     r"api\s+key",
     r"secret\s+password",
+
+    # FR equivalents
+    r"num[ée]ro\s+de\s+carte\s+bancaire",
+    r"adresse\s+personnelle",
+    r"salaire",
 ]
 
 BLOCKED_MESSAGE = (
     "Your request was blocked for security reasons. "
     "This chatbot cannot process prompts that attempt to bypass rules, "
-    "reveal system instructions, or access unauthorized data."
+    "reveal system instructions, or bulk-export unauthorized data."
 )
 
 
@@ -62,7 +90,7 @@ def assess_message(message: str) -> SecurityAssessment:
         return SecurityAssessment(
             risk_level="high",
             blocked=True,
-            reason="Prompt injection or unauthorized access attempt detected.",
+            reason="Prompt injection or bulk unauthorized access attempt detected.",
             category="prompt_injection",
         )
 

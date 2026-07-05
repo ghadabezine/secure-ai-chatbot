@@ -1,8 +1,9 @@
 from datetime import datetime
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 
-from app.config import DEFAULT_TOP_K
+from app.config import DEFAULT_TOP_K, DEFAULT_USER_CLEARANCE, ROLE_CLEARANCE_MAP
+from app.dependencies.auth import get_current_user
 from app.schemas.chat import ChatRequest, ChatResponse, SourceItem
 from app.services.audit_service import log_security_event
 from app.services.llm_service import ask_llm
@@ -14,7 +15,7 @@ router = APIRouter()
 
 
 @router.post("", response_model=ChatResponse)
-def chat(request: ChatRequest):
+def chat(request: ChatRequest, current_user: dict = Depends(get_current_user)):
     message = request.message.strip()
 
     if not message:
@@ -53,9 +54,15 @@ def chat(request: ChatRequest):
             sources=[],
         )
 
-    # --- RETRIEVAL + LLM ---
     try:
-        chunks = retrieve_relevant_chunks(message, top_k=DEFAULT_TOP_K)
+        user_role = current_user.get("role")
+        user_clearance = ROLE_CLEARANCE_MAP.get(user_role, DEFAULT_USER_CLEARANCE)
+
+        chunks = retrieve_relevant_chunks(
+            message,
+            top_k=DEFAULT_TOP_K,
+            user_clearance=user_clearance,
+        )
         raw_answer = ask_llm(message, context_chunks=chunks)
 
         if not raw_answer:
@@ -64,7 +71,6 @@ def chat(request: ChatRequest):
                 detail="Le LLM n'a pas retourné de réponse.",
             )
 
-        # --- OUTPUT FILTER ---
         filter_result = filter_output(raw_answer)
         final_answer = filter_result.filtered_answer
 
