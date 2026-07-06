@@ -9,12 +9,14 @@ class SourceItem(BaseModel):
     source: str
     chunk_number: int | str
     page_number: int | None = None
+    classification: str | None = None
+    distance: float | None = None
 
 
 class ChatResponse(BaseModel):
     answer: str
     timestamp: str
-    risk_level: str | None = None
+    risk_level: str = "low"
     blocked: bool = False
-    security_reasons: list[str] = []
-    sources: list[SourceItem]
+    security_reasons: list[str] = Field(default_factory=list)
+    sources: list[SourceItem] = Field(default_factory=list)

@@ -14,6 +14,19 @@ from app.services.security_service import BLOCKED_MESSAGE, assess_message
 router = APIRouter()
 
 
+def _build_source_items(chunks: list[dict]) -> list[SourceItem]:
+    return [
+        SourceItem(
+            source=chunk["source"],
+            chunk_number=chunk["chunk_number"],
+            page_number=chunk.get("page_number"),
+            classification=chunk.get("classification"),
+            distance=chunk.get("distance"),
+        )
+        for chunk in chunks
+    ]
+
+
 @router.post("", response_model=ChatResponse)
 def chat(request: ChatRequest, current_user: dict = Depends(get_current_user)):
     message = request.message.strip()
@@ -21,7 +34,7 @@ def chat(request: ChatRequest, current_user: dict = Depends(get_current_user)):
     if not message:
         raise HTTPException(
             status_code=400,
-            detail="Le message ne peut pas être vide.",
+            detail="Message cannot be empty.",
         )
 
     assessment = assess_message(message)
@@ -35,6 +48,7 @@ def chat(request: ChatRequest, current_user: dict = Depends(get_current_user)):
         category=assessment.category,
     )
 
+    # High-risk requests are blocked before retrieval or LLM calls.
     if assessment.blocked:
         log_security_event(
             event_type="security.blocked",
@@ -68,39 +82,35 @@ def chat(request: ChatRequest, current_user: dict = Depends(get_current_user)):
         if not raw_answer:
             raise HTTPException(
                 status_code=500,
-                detail="Le LLM n'a pas retourné de réponse.",
+                detail="The LLM did not return a response.",
             )
 
         filter_result = filter_output(raw_answer)
         final_answer = filter_result.filtered_answer
+        output_blocked = not filter_result.safe
+        response_risk = "high" if output_blocked else assessment.risk_level
+        security_reasons = (
+            filter_result.reasons
+            if filter_result.reasons
+            else ([assessment.reason] if assessment.risk_level != "low" else [])
+        )
 
         log_security_event(
             event_type="chat.response",
             message=message,
-            risk_level=assessment.risk_level,
-            blocked=not filter_result.safe,
-            reason=", ".join(filter_result.reasons) if filter_result.reasons else assessment.reason,
+            risk_level=response_risk,
+            blocked=output_blocked,
+            reason=", ".join(security_reasons) if security_reasons else assessment.reason,
             category=assessment.category,
         )
 
         return ChatResponse(
             answer=final_answer,
             timestamp=datetime.now().isoformat(),
-            risk_level=assessment.risk_level,
-            blocked=not filter_result.safe,
-            security_reasons=(
-                filter_result.reasons
-                if filter_result.reasons
-                else ([assessment.reason] if assessment.risk_level != "low" else [])
-            ),
-            sources=[
-                SourceItem(
-                    source=chunk["source"],
-                    chunk_number=chunk["chunk_number"],
-                    page_number=chunk.get("page_number"),
-                )
-                for chunk in chunks
-            ],
+            risk_level=response_risk,
+            blocked=output_blocked,
+            security_reasons=security_reasons,
+            sources=_build_source_items(chunks),
         )
 
     except (FileNotFoundError, RuntimeError) as error:
@@ -115,5 +125,5 @@ def chat(request: ChatRequest, current_user: dict = Depends(get_current_user)):
     except Exception as error:
         raise HTTPException(
             status_code=500,
-            detail=f"Erreur LLM : {str(error)}",
+            detail=f"LLM error: {str(error)}",
         ) from error

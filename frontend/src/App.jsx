@@ -11,7 +11,12 @@ import ManagerRoute from "./components/ManagerRoute.jsx";
 function formatSource(source) {
   const page =
     source.page_number != null ? ` · page ${source.page_number}` : "";
-  return `${source.source} · chunk ${source.chunk_number}${page}`;
+  const classification = source.classification
+    ? ` · ${source.classification}`
+    : "";
+  const distance =
+    source.distance != null ? ` · distance ${source.distance.toFixed(3)}` : "";
+  return `${source.source} · chunk ${source.chunk_number}${page}${classification}${distance}`;
 }
 
 function RiskBadge({ riskLevel, blocked }) {
@@ -19,7 +24,12 @@ function RiskBadge({ riskLevel, blocked }) {
     return null;
   }
 
-  const label = blocked ? "High risk · Blocked" : `${riskLevel} risk`;
+  const labels = {
+    low: "Low risk",
+    medium: "Medium risk",
+    high: "High risk",
+  };
+  const label = blocked ? "High risk · Blocked" : labels[riskLevel] || `${riskLevel} risk`;
   return (
     <span className={`risk-badge risk-${riskLevel}${blocked ? " blocked" : ""}`}>
       {label}
@@ -103,7 +113,12 @@ function ChatApp({ messages, setMessages }) {
                   )}
                 </div>
                 <div className="message-content">{message.content}</div>
-                {message.securityReasons?.length > 0 && (
+                {message.blocked && message.securityReasons?.length > 0 && (
+                  <div className="message-blocked-reasons">
+                    <strong>Blocked:</strong> {message.securityReasons.join(" ")}
+                  </div>
+                )}
+                {!message.blocked && message.securityReasons?.length > 0 && (
                   <div className="message-security-reasons">
                     <strong>Security note:</strong>{" "}
                     {message.securityReasons.join(" ")}
