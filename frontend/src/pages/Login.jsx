@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { login } from "../api/authApi";
+import { login } from "../api/authApi.js";
+import { saveUserSession } from "../utils/authStorage.js";
 
 export default function Login() {
   const [username, setUsername] = useState("");
@@ -9,80 +10,67 @@ export default function Login() {
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  async function handleSubmit(event) {
+    event.preventDefault();
     setError("");
     setLoading(true);
 
     try {
       const data = await login(username, password);
-      localStorage.setItem("token", data.access_token);
-      localStorage.setItem("role", data.role);
-      localStorage.setItem("username", data.username);
+      saveUserSession(data);
       navigate("/chat");
     } catch (err) {
       setError(err.message);
     } finally {
       setLoading(false);
     }
-  };
+  }
 
   return (
-    <div style={styles.container}>
-      <form onSubmit={handleSubmit} style={styles.form}>
-        <h2>Connexion</h2>
+    <div className="login-page">
+      <div className="login-card">
+        <div className="login-header">
+          <span className="status-dot" aria-hidden="true"></span>
+          <h1>Secure AI Chatbot</h1>
+          <p>Sign in with your enterprise account</p>
+        </div>
 
-        {error && <p style={styles.error}>{error}</p>}
+        <form className="login-form" onSubmit={handleSubmit}>
+          {error && <div className="error-banner">{error}</div>}
 
-        <input
-          type="text"
-          placeholder="Nom d'utilisateur"
-          value={username}
-          onChange={(e) => setUsername(e.target.value)}
-          style={styles.input}
-          required
-        />
+          <label>
+            Username
+            <input
+              type="text"
+              placeholder="e.g. employee"
+              value={username}
+              onChange={(event) => setUsername(event.target.value)}
+              autoComplete="username"
+              required
+            />
+          </label>
 
-        <input
-          type="password"
-          placeholder="Mot de passe"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          style={styles.input}
-          required
-        />
+          <label>
+            Password
+            <input
+              type="password"
+              placeholder="Your password"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              autoComplete="current-password"
+              required
+            />
+          </label>
 
-        <button type="submit" disabled={loading} style={styles.button}>
-          {loading ? "Connexion..." : "Se connecter"}
-        </button>
-      </form>
+          <button type="submit" className="primary-button" disabled={loading}>
+            {loading ? "Signing in..." : "Sign in"}
+          </button>
+        </form>
+
+        <p className="login-hint">
+          Demo accounts: employee / manager / admin (see README for passwords)
+        </p>
+      </div>
     </div>
   );
 }
-
-const styles = {
-  container: {
-    display: "flex",
-    justifyContent: "center",
-    alignItems: "center",
-    height: "100vh",
-  },
-  form: {
-    display: "flex",
-    flexDirection: "column",
-    width: "300px",
-    gap: "10px",
-  },
-  input: {
-    padding: "10px",
-    fontSize: "14px",
-  },
-  button: {
-    padding: "10px",
-    cursor: "pointer",
-  },
-  error: {
-    color: "red",
-    fontSize: "13px",
-  },
-};

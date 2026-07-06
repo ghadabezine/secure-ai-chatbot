@@ -14,6 +14,7 @@ class SourceItem(BaseModel):
 
 
 class ChatResponse(BaseModel):
+    message_id: str
     answer: str
     timestamp: str
     risk_level: str = "low"

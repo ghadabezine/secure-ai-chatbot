@@ -7,7 +7,7 @@ export default function ManagerRoute({ children }) {
   if (!token) {
     return <Navigate to="/login" replace />;
   }
-  if (role !== "manager") {
+  if (role !== "manager" && role !== "admin") {
     return <Navigate to="/chat" replace />;
   }
   return children;

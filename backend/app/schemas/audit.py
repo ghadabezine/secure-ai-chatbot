@@ -10,6 +10,7 @@ class AuditEvent(BaseModel):
     blocked: bool
     reason: str
     category: str
+    username: str | None = None
 
 
 class AuditSummaryResponse(BaseModel):

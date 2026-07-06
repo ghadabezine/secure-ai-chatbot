@@ -1,12 +1,16 @@
 import { useEffect, useRef, useState } from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { sendChatMessage } from "./api/chat.js";
+import { submitFeedback } from "./api/feedback.js";
 import Navbar from "./components/Navbar.jsx";
 import Login from "./pages/Login.jsx";
 import Documents from "./pages/Documents.jsx";
 import Dashboard from "./pages/Dashboard.jsx";
 import ProtectedRoute from "./components/ProtectedRoute.jsx";
 import ManagerRoute from "./components/ManagerRoute.jsx";
+import AdminRoute from "./components/AdminRoute.jsx";
+import Users from "./pages/Users.jsx";
+import Profile from "./pages/Profile.jsx";
 
 function formatSource(source) {
   const page =
@@ -37,10 +41,43 @@ function RiskBadge({ riskLevel, blocked }) {
   );
 }
 
+function MessageFeedback({ message, messageIndex, onRate, feedbackError }) {
+  if (message.role !== "assistant" || !message.messageId) {
+    return null;
+  }
+
+  return (
+    <div className="message-feedback">
+      <span className="feedback-label">Was this helpful?</span>
+      <button
+        type="button"
+        className={`feedback-button${message.feedback === 1 ? " active" : ""}`}
+        onClick={() => onRate(messageIndex, 1)}
+        aria-label="Thumbs up"
+      >
+        👍
+      </button>
+      <button
+        type="button"
+        className={`feedback-button${message.feedback === -1 ? " active" : ""}`}
+        onClick={() => onRate(messageIndex, -1)}
+        aria-label="Thumbs down"
+      >
+        👎
+      </button>
+      {message.feedback != null && (
+        <span className="feedback-thanks">Thanks for your feedback</span>
+      )}
+      {feedbackError && <span className="feedback-error">{feedbackError}</span>}
+    </div>
+  );
+}
+
 function ChatApp({ messages, setMessages }) {
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [feedbackError, setFeedbackError] = useState("");
   const messagesEndRef = useRef(null);
 
   useEffect(() => {
@@ -67,17 +104,44 @@ function ChatApp({ messages, setMessages }) {
         {
           role: "assistant",
           content: data.answer,
+          messageId: data.message_id,
+          questionPreview: trimmed,
           sources: data.sources || [],
           timestamp: data.timestamp,
           riskLevel: data.risk_level,
           blocked: data.blocked ?? false,
           securityReasons: data.security_reasons || [],
+          feedback: null,
         },
       ]);
     } catch (err) {
       setError(err.message);
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function handleFeedback(messageIndex, rating) {
+    const message = messages[messageIndex];
+    if (!message?.messageId) {
+      return;
+    }
+
+    setFeedbackError("");
+    try {
+      await submitFeedback({
+        message_id: message.messageId,
+        rating,
+        question_preview: message.questionPreview,
+        answer_preview: message.content,
+      });
+      setMessages((prev) =>
+        prev.map((item, index) =>
+          index === messageIndex ? { ...item, feedback: rating } : item
+        )
+      );
+    } catch (err) {
+      setFeedbackError(err.message);
     }
   }
 
@@ -136,6 +200,12 @@ function ChatApp({ messages, setMessages }) {
                     </ul>
                   </div>
                 )}
+                <MessageFeedback
+                  message={message}
+                  messageIndex={index}
+                  onRate={handleFeedback}
+                  feedbackError={feedbackError}
+                />
               </div>
             ))}
 
@@ -199,6 +269,22 @@ export default function App() {
             <ManagerRoute>
               <Dashboard />
             </ManagerRoute>
+          }
+        />
+        <Route
+          path="/users"
+          element={
+            <AdminRoute>
+              <Users />
+            </AdminRoute>
+          }
+        />
+        <Route
+          path="/profile"
+          element={
+            <ProtectedRoute>
+              <Profile />
+            </ProtectedRoute>
           }
         />
         <Route path="*" element={<Navigate to="/chat" replace />} />

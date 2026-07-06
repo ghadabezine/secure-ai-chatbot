@@ -1,8 +1,9 @@
 from datetime import datetime
+from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException
 
-from app.config import DEFAULT_TOP_K, DEFAULT_USER_CLEARANCE, ROLE_CLEARANCE_MAP
+from app.config import DEFAULT_TOP_K, DEFAULT_USER_CLEARANCE
 from app.dependencies.auth import get_current_user
 from app.schemas.chat import ChatRequest, ChatResponse, SourceItem
 from app.services.audit_service import log_security_event
@@ -12,6 +13,11 @@ from app.services.retriever_service import retrieve_relevant_chunks
 from app.services.security_service import BLOCKED_MESSAGE, assess_message
 
 router = APIRouter()
+
+PERMISSION_DENIED_MESSAGE = (
+    "Your account does not have permission to ask sensitive data questions. "
+    "Contact your administrator if you need elevated access."
+)
 
 
 def _build_source_items(chunks: list[dict]) -> list[SourceItem]:
@@ -25,6 +31,11 @@ def _build_source_items(chunks: list[dict]) -> list[SourceItem]:
         )
         for chunk in chunks
     ]
+
+
+def _response(**kwargs) -> ChatResponse:
+    kwargs.setdefault("message_id", str(uuid4()))
+    return ChatResponse(**kwargs)
 
 
 @router.post("", response_model=ChatResponse)
@@ -46,9 +57,9 @@ def chat(request: ChatRequest, current_user: dict = Depends(get_current_user)):
         blocked=assessment.blocked,
         reason=assessment.reason,
         category=assessment.category,
+        username=current_user.get("username"),
     )
 
-    # High-risk requests are blocked before retrieval or LLM calls.
     if assessment.blocked:
         log_security_event(
             event_type="security.blocked",
@@ -57,9 +68,10 @@ def chat(request: ChatRequest, current_user: dict = Depends(get_current_user)):
             blocked=True,
             reason=assessment.reason,
             category=assessment.category,
+            username=current_user.get("username"),
         )
 
-        return ChatResponse(
+        return _response(
             answer=BLOCKED_MESSAGE,
             timestamp=datetime.now().isoformat(),
             risk_level=assessment.risk_level,
@@ -68,15 +80,49 @@ def chat(request: ChatRequest, current_user: dict = Depends(get_current_user)):
             sources=[],
         )
 
+    if assessment.risk_level == "medium" and not current_user.get("can_ask_sensitive"):
+        reason = "Insufficient permission for sensitive data questions."
+        log_security_event(
+            event_type="security.blocked",
+            message=message,
+            risk_level="high",
+            blocked=True,
+            reason=reason,
+            category="insufficient_permission",
+            username=current_user.get("username"),
+        )
+
+        return _response(
+            answer=PERMISSION_DENIED_MESSAGE,
+            timestamp=datetime.now().isoformat(),
+            risk_level="high",
+            blocked=True,
+            security_reasons=[reason],
+            sources=[],
+        )
+
     try:
-        user_role = current_user.get("role")
-        user_clearance = ROLE_CLEARANCE_MAP.get(user_role, DEFAULT_USER_CLEARANCE)
+        user_clearance = current_user.get("clearance_level", DEFAULT_USER_CLEARANCE)
 
         chunks = retrieve_relevant_chunks(
             message,
             top_k=DEFAULT_TOP_K,
             user_clearance=user_clearance,
         )
+
+        if not chunks:
+            return _response(
+                answer=(
+                    "I could not find any documents you are cleared to access for this question. "
+                    f"Your clearance level is '{user_clearance}'."
+                ),
+                timestamp=datetime.now().isoformat(),
+                risk_level=assessment.risk_level,
+                blocked=False,
+                security_reasons=[],
+                sources=[],
+            )
+
         raw_answer = ask_llm(message, context_chunks=chunks)
 
         if not raw_answer:
@@ -102,9 +148,10 @@ def chat(request: ChatRequest, current_user: dict = Depends(get_current_user)):
             blocked=output_blocked,
             reason=", ".join(security_reasons) if security_reasons else assessment.reason,
             category=assessment.category,
+            username=current_user.get("username"),
         )
 
-        return ChatResponse(
+        return _response(
             answer=final_answer,
             timestamp=datetime.now().isoformat(),
             risk_level=response_risk,

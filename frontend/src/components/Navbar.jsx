@@ -1,15 +1,18 @@
 import { useNavigate, useLocation } from "react-router-dom";
+import {
+  canViewDashboard,
+  clearUserSession,
+  getUserSession,
+  isAdmin,
+} from "../utils/authStorage.js";
 
 export default function Navbar() {
   const navigate = useNavigate();
   const location = useLocation();
-  const role = localStorage.getItem("role");
-  const username = localStorage.getItem("username");
+  const { role, username, clearance_level } = getUserSession();
 
   function handleLogout() {
-    localStorage.removeItem("token");
-    localStorage.removeItem("role");
-    localStorage.removeItem("username");
+    clearUserSession();
     navigate("/login");
   }
 
@@ -27,18 +30,35 @@ export default function Navbar() {
         <button className={isActive("/chat")} onClick={() => navigate("/chat")}>
           Chat
         </button>
-        <button className={isActive("/documents")} onClick={() => navigate("/documents")}>
+        <button
+          className={isActive("/documents")}
+          onClick={() => navigate("/documents")}
+        >
           Documents
         </button>
-        {role === "manager" && (
-          <button className={isActive("/dashboard")} onClick={() => navigate("/dashboard")}>
+        {canViewDashboard() && (
+          <button
+            className={isActive("/dashboard")}
+            onClick={() => navigate("/dashboard")}
+          >
             Security Dashboard
           </button>
         )}
+        {isAdmin() && (
+          <button className={isActive("/users")} onClick={() => navigate("/users")}>
+            Users
+          </button>
+        )}
+        <button
+          className={isActive("/profile")}
+          onClick={() => navigate("/profile")}
+        >
+          Profile
+        </button>
       </div>
       <div className="navbar-user">
         <span className={`role-badge role-${role}`}>
-          {username} · {role}
+          {username} · {role} · {clearance_level}
         </span>
         <button type="button" className="logout-button" onClick={handleLogout}>
           Logout

@@ -1,16 +1,22 @@
-const API_URL = "http://localhost:8000";
+import { apiFetch } from "./client.js";
 
 export async function login(username, password) {
-  const response = await fetch(`${API_URL}/auth/login`, {
+  return apiFetch("/auth/login", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ username, password }),
   });
+}
 
-  if (!response.ok) {
-    const errData = await response.json().catch(() => ({}));
-    throw new Error(errData.detail || "Identifiants incorrects");
-  }
+export async function fetchMe() {
+  return apiFetch("/auth/me");
+}
 
-  return response.json(); // { access_token, token_type, role, username }
+export async function changePassword(currentPassword, newPassword) {
+  return apiFetch("/auth/change-password", {
+    method: "POST",
+    body: JSON.stringify({
+      current_password: currentPassword,
+      new_password: newPassword,
+    }),
+  });
 }

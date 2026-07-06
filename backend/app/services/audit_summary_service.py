@@ -1,60 +1,68 @@
-import json
-from collections import Counter
-from pathlib import Path
 from typing import Any
 
-from app.services.audit_service import AUDIT_LOG_PATH
+from sqlalchemy import func
+from sqlmodel import select
+
+from app.db.database import get_session
+from app.db.models import AuditEventRecord
 
 
-def build_audit_summary(log_path: Path = AUDIT_LOG_PATH, recent_limit: int = 20) -> dict[str, Any]:
-    total_questions = 0
-    blocked_requests = 0
-    risk_breakdown: Counter = Counter()
-    category_breakdown: Counter = Counter()
-    all_events: list[dict[str, Any]] = []
+def _format_timestamp(value) -> str:
+    if hasattr(value, "isoformat"):
+        return value.isoformat()
+    return str(value)
 
-    if not log_path.exists():
-        return {
-            "total_questions": 0,
-            "blocked_requests": 0,
-            "risk_breakdown": {},
-            "category_breakdown": {},
-            "recent_events": [],
-        }
 
-    with log_path.open("r", encoding="utf-8") as log_file:
-        for line in log_file:
-            line = line.strip()
-            if not line:
-                continue
+def build_audit_summary(recent_limit: int = 20) -> dict[str, Any]:
+    with get_session() as session:
+        total_questions = session.exec(
+            select(func.count())
+            .select_from(AuditEventRecord)
+            .where(AuditEventRecord.event_type == "chat.request")
+        ).one()
 
-            try:
-                entry = json.loads(line)
-            except json.JSONDecodeError:
-                continue
+        blocked_requests = session.exec(
+            select(func.count())
+            .select_from(AuditEventRecord)
+            .where(AuditEventRecord.blocked == True)  # noqa: E712
+        ).one()
 
-            all_events.append(entry)
+        risk_rows = session.exec(
+            select(AuditEventRecord.risk_level, func.count())
+            .group_by(AuditEventRecord.risk_level)
+        ).all()
+        risk_breakdown = {level: count for level, count in risk_rows if level}
 
-            if entry.get("event_type") == "chat.request":
-                total_questions += 1
+        category_rows = session.exec(
+            select(AuditEventRecord.category, func.count())
+            .group_by(AuditEventRecord.category)
+        ).all()
+        category_breakdown = {category: count for category, count in category_rows if category}
 
-            if entry.get("blocked"):
-                blocked_requests += 1
+        recent = session.exec(
+            select(AuditEventRecord)
+            .order_by(AuditEventRecord.timestamp.desc())
+            .limit(recent_limit)
+        ).all()
 
-            risk_level = entry.get("risk_level")
-            if risk_level:
-                risk_breakdown[risk_level] += 1
-
-            category = entry.get("category")
-            if category:
-                category_breakdown[category] += 1
-
-    recent_events = list(reversed(all_events[-recent_limit:]))
+        recent_events = [
+            {
+                "timestamp": _format_timestamp(event.timestamp),
+                "event_type": event.event_type,
+                "message_preview": event.message_preview,
+                "risk_level": event.risk_level,
+                "blocked": event.blocked,
+                "reason": event.reason,
+                "category": event.category,
+                "username": event.username,
+            }
+            for event in recent
+        ]
 
     return {
         "total_questions": total_questions,
         "blocked_requests": blocked_requests,
-        "risk_breakdown": dict(risk_breakdown),
-        "category_breakdown": dict(category_breakdown),
+        "risk_breakdown": risk_breakdown,
+        "category_breakdown": category_breakdown,
         "recent_events": recent_events,
     }

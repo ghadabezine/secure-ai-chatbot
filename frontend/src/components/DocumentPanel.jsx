@@ -5,6 +5,7 @@ import {
   listDocuments,
   uploadDocument,
 } from "../api/documents.js";
+import { canManageDocuments } from "../utils/authStorage.js";
 
 export default function DocumentPanel({ onStatusChange }) {
   const fileInputRef = useRef(null);
@@ -17,8 +18,7 @@ export default function DocumentPanel({ onStatusChange }) {
   const [panelError, setPanelError] = useState("");
   const [panelMessage, setPanelMessage] = useState("");
 
-  const role = localStorage.getItem("role");
-  const isManager = role === "manager";
+  const canManage = canManageDocuments();
 
   useEffect(() => {
     refreshDocuments();
@@ -106,7 +106,7 @@ export default function DocumentPanel({ onStatusChange }) {
         </button>
       </div>
 
-      {isManager ? (
+      {canManage ? (
         <div className="upload-section">
           <input
             ref={fileInputRef}
@@ -145,7 +145,7 @@ export default function DocumentPanel({ onStatusChange }) {
         </div>
       ) : (
         <p className="panel-hint">
-          Document upload is restricted to Manager accounts.
+          Document upload is restricted to Manager and Admin accounts.
         </p>
       )}
 
@@ -192,7 +192,7 @@ export default function DocumentPanel({ onStatusChange }) {
                 {doc.classification}
               </span>
             </div>
-            {isManager && (
+            {canManage && (
               <button
                 type="button"
                 className="danger-button"

@@ -10,7 +10,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 # Install Python deps first (better layer caching)
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+COPY backend/requirements-db.txt ./requirements-db.txt
+RUN pip install --no-cache-dir -r requirements.txt -r requirements-db.txt
 
 # Pre-download the embedding model INTO the image so it's cached at build time,
 # not re-downloaded every container start

@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 
 from app.config import DEFAULT_DOCUMENT_CLASSIFICATION, UPLOAD_DIR
 from app.dependencies.auth import get_current_user
+from app.permissions import can_upload_documents
 from app.models.classification import normalize_classification
 from app.schemas.document import (
     DeleteDocumentResponse,
@@ -22,11 +23,11 @@ from app.utils.file_utils import save_uploaded_pdf, validate_pdf_upload
 router = APIRouter()
 
 
-def require_manager(current_user: dict):
-    if current_user.get("role") != "manager":
+def require_upload_permission(current_user: dict):
+    if not can_upload_documents(current_user.get("role", "")):
         raise HTTPException(
             status_code=403,
-            detail="This action is restricted to Manager accounts.",
+            detail="This action is restricted to Manager or Admin accounts.",
         )
 
 
@@ -47,7 +48,7 @@ def list_documents(current_user: dict = Depends(get_current_user)):
 
 @router.delete("/{filename}", response_model=DeleteDocumentResponse)
 def delete_document(filename: str, current_user: dict = Depends(get_current_user)):
-    require_manager(current_user)
+    require_upload_permission(current_user)
 
     safe_name = Path(filename).name
 
@@ -87,7 +88,7 @@ async def upload_document(
     classification: str = Form(default=DEFAULT_DOCUMENT_CLASSIFICATION),
     current_user: dict = Depends(get_current_user),
 ):
-    require_manager(current_user)
+    require_upload_permission(current_user)
 
     try:
         doc_classification = normalize_classification(classification)

@@ -1,11 +1,12 @@
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
-from app.services.auth_service import decode_access_token
+
+from app.services.auth_service import decode_access_token, get_user_from_username
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login")
 
 
-def get_current_user(token: str = Depends(oauth2_scheme)):
+def get_current_user(token: str = Depends(oauth2_scheme)) -> dict:
     credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail="Could not validate credentials",
@@ -14,7 +15,13 @@ def get_current_user(token: str = Depends(oauth2_scheme)):
     payload = decode_access_token(token)
     if payload is None:
         raise credentials_exception
-    username: str = payload.get("sub")
-    if username is None:
+
+    username = payload.get("sub")
+    if not username:
         raise credentials_exception
-    return {"username": username, "role": payload.get("role")}
+
+    user = get_user_from_username(username)
+    if not user:
+        raise credentials_exception
+
+    return user

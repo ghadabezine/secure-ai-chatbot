@@ -1,16 +1,7 @@
-import json
-from datetime import datetime
-from pathlib import Path
+from datetime import datetime, timezone
 
-from app.config import PROJECT_ROOT
-
-AUDIT_LOG_PATH = PROJECT_ROOT / "logs" / "security_audit.log"
-
-
-def _ensure_log_file() -> None:
-    AUDIT_LOG_PATH.parent.mkdir(parents=True, exist_ok=True)
-    if not AUDIT_LOG_PATH.exists():
-        AUDIT_LOG_PATH.touch()
+from app.db.database import get_session
+from app.db.models import AuditEventRecord
 
 
 def log_security_event(
@@ -20,18 +11,19 @@ def log_security_event(
     blocked: bool,
     reason: str,
     category: str,
+    username: str | None = None,
 ) -> None:
-    _ensure_log_file()
+    entry = AuditEventRecord(
+        timestamp=datetime.now(timezone.utc),
+        event_type=event_type,
+        message_preview=message[:120],
+        risk_level=risk_level,
+        blocked=blocked,
+        reason=reason,
+        category=category,
+        username=username,
+    )
 
-    entry = {
-        "timestamp": datetime.now().isoformat(),
-        "event_type": event_type,
-        "message_preview": message[:120],
-        "risk_level": risk_level,
-        "blocked": blocked,
-        "reason": reason,
-        "category": category,
-    }
-
-    with AUDIT_LOG_PATH.open("a", encoding="utf-8") as log_file:
-        log_file.write(json.dumps(entry) + "\n")
+    with get_session() as session:
+        session.add(entry)
+        session.commit()
