@@ -6,8 +6,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api import chat, documents
 
 app = FastAPI()
+
 from app.api.audit import router as audit_router
 app.include_router(audit_router)
+
 from app.api.auth import router as auth_router
 app.include_router(auth_router)
 
@@ -16,6 +18,8 @@ app.add_middleware(
     allow_origins=[
         "http://localhost:5173",
         "http://127.0.0.1:5173",
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
     ],
     allow_credentials=True,
     allow_methods=["*"],
