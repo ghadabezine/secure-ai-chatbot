@@ -21,3 +21,7 @@ class ChatResponse(BaseModel):
     blocked: bool = False
     security_reasons: list[str] = Field(default_factory=list)
     sources: list[SourceItem] = Field(default_factory=list)
+    confidence_score: int = 0
+    confidence_level: str = "none"
+    confidence_reasons: list[str] = Field(default_factory=list)
+    explanation: dict | None = None

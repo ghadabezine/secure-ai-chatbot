@@ -11,6 +11,8 @@ import ManagerRoute from "./components/ManagerRoute.jsx";
 import AdminRoute from "./components/AdminRoute.jsx";
 import Users from "./pages/Users.jsx";
 import Profile from "./pages/Profile.jsx";
+import Evaluation from "./pages/Evaluation.jsx";
+import SecuritySimulator from "./pages/SecuritySimulator.jsx";
 
 function formatSource(source) {
   const page =
@@ -36,6 +38,22 @@ function RiskBadge({ riskLevel, blocked }) {
   const label = blocked ? "High risk · Blocked" : labels[riskLevel] || `${riskLevel} risk`;
   return (
     <span className={`risk-badge risk-${riskLevel}${blocked ? " blocked" : ""}`}>
+      {label}
+    </span>
+  );
+}
+
+function ConfidenceBadge({ score, level, reasons }) {
+  if (score == null && !level) {
+    return null;
+  }
+
+  const label = score != null ? `Confidence ${score}%` : `Confidence ${level}`;
+  return (
+    <span
+      className={`confidence-badge confidence-${level || "low"}`}
+      title={reasons?.join(" · ")}
+    >
       {label}
     </span>
   );
@@ -73,11 +91,53 @@ function MessageFeedback({ message, messageIndex, onRate, feedbackError }) {
   );
 }
 
+function WhyAnswerPanel({ explanation, expanded, onToggle }) {
+  if (!explanation) {
+    return null;
+  }
+
+  return (
+    <div className="why-answer-panel">
+      <button type="button" className="explain-toggle" onClick={onToggle}>
+        {expanded ? "Hide why this answer?" : "Why this answer?"}
+      </button>
+      {expanded && (
+        <div className="explain-panel">
+          <p className="explain-summary">{explanation.decision_summary}</p>
+          <div className="explain-grid">
+            <div className="explain-block">
+              <h4>Security</h4>
+              <ul>
+                <li>
+                  <strong>Decision:</strong> {explanation.decision}
+                </li>
+                <li>
+                  <strong>Risk:</strong> {explanation.security?.risk_level}
+                </li>
+                <li>
+                  <strong>Reason:</strong> {explanation.security?.reason}
+                </li>
+              </ul>
+            </div>
+            {explanation.retrieval && (
+              <div className="explain-block">
+                <h4>Retrieval</h4>
+                <p>{explanation.retrieval.summary}</p>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function ChatApp({ messages, setMessages }) {
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [feedbackError, setFeedbackError] = useState("");
+  const [expandedExplainIndex, setExpandedExplainIndex] = useState(null);
   const messagesEndRef = useRef(null);
 
   useEffect(() => {
@@ -111,6 +171,10 @@ function ChatApp({ messages, setMessages }) {
           riskLevel: data.risk_level,
           blocked: data.blocked ?? false,
           securityReasons: data.security_reasons || [],
+          confidenceScore: data.confidence_score,
+          confidenceLevel: data.confidence_level,
+          confidenceReasons: data.confidence_reasons || [],
+          explanation: data.explanation || null,
           feedback: null,
         },
       ]);
@@ -170,10 +234,17 @@ function ChatApp({ messages, setMessages }) {
                     {message.role === "user" ? "You" : "Assistant"}
                   </span>
                   {message.role === "assistant" && (
-                    <RiskBadge
-                      riskLevel={message.riskLevel}
-                      blocked={message.blocked}
-                    />
+                    <>
+                      <RiskBadge
+                        riskLevel={message.riskLevel}
+                        blocked={message.blocked}
+                      />
+                      <ConfidenceBadge
+                        score={message.confidenceScore}
+                        level={message.confidenceLevel}
+                        reasons={message.confidenceReasons}
+                      />
+                    </>
                   )}
                 </div>
                 <div className="message-content">{message.content}</div>
@@ -199,6 +270,17 @@ function ChatApp({ messages, setMessages }) {
                       ))}
                     </ul>
                   </div>
+                )}
+                {message.role === "assistant" && message.explanation && (
+                  <WhyAnswerPanel
+                    explanation={message.explanation}
+                    expanded={expandedExplainIndex === index}
+                    onToggle={() =>
+                      setExpandedExplainIndex(
+                        expandedExplainIndex === index ? null : index
+                      )
+                    }
+                  />
                 )}
                 <MessageFeedback
                   message={message}
@@ -277,6 +359,22 @@ export default function App() {
             <AdminRoute>
               <Users />
             </AdminRoute>
+          }
+        />
+        <Route
+          path="/evaluation"
+          element={
+            <ManagerRoute>
+              <Evaluation />
+            </ManagerRoute>
+          }
+        />
+        <Route
+          path="/simulator"
+          element={
+            <ManagerRoute>
+              <SecuritySimulator />
+            </ManagerRoute>
           }
         />
         <Route

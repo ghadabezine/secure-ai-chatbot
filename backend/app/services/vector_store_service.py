@@ -192,6 +192,7 @@ def query_similar_chunks(
 ) -> list[dict[str, Any]]:
     """
     Search ChromaDB for the most relevant chunks.
+    Pure semantic retrieval — no filename hint boosting (generalizes to new documents).
     Filters weak matches by distance, then enforces user clearance.
     """
     if not question or not question.strip():
@@ -209,7 +210,7 @@ def query_similar_chunks(
 
     results = collection.query(
         query_embeddings=[question_embedding],
-        n_results=top_k * 3,
+        n_results=top_k * 4,
     )
 
     documents = results.get("documents", [[]])[0]

@@ -1,7 +1,7 @@
 const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000";
 
-const REQUEST_TIMEOUT_MS = 15000;
+const DEFAULT_REQUEST_TIMEOUT_MS = 15000;
 
 export function getToken() {
   return localStorage.getItem("token");
@@ -18,12 +18,15 @@ export async function apiFetch(path, options = {}) {
     headers.Authorization = `Bearer ${token}`;
   }
 
+  const timeoutMs = options.timeoutMs ?? DEFAULT_REQUEST_TIMEOUT_MS;
+  const { timeoutMs: _ignored, ...fetchOptions } = options;
+
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
 
   try {
     const response = await fetch(`${API_BASE_URL}${path}`, {
-      ...options,
+      ...fetchOptions,
       headers,
       signal: controller.signal,
     });
@@ -50,8 +53,11 @@ export async function apiFetch(path, options = {}) {
     return data;
   } catch (error) {
     if (error.name === "AbortError") {
+      const isLongRunning = timeoutMs > DEFAULT_REQUEST_TIMEOUT_MS;
       throw new Error(
-        "Request timed out. Is the backend running at " + API_BASE_URL + "?"
+        isLongRunning
+          ? "Request timed out. RAG evaluation can take several minutes — try again or run: python backend/scripts/run_rag_evaluation.py"
+          : "Request timed out. Is the backend running at " + API_BASE_URL + "?"
       );
     }
     if (error instanceof TypeError) {

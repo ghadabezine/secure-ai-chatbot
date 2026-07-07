@@ -44,6 +44,22 @@ export default function Navbar() {
             Security Dashboard
           </button>
         )}
+        {canViewDashboard() && (
+          <button
+            className={isActive("/evaluation")}
+            onClick={() => navigate("/evaluation")}
+          >
+            Evaluation
+          </button>
+        )}
+        {canViewDashboard() && (
+          <button
+            className={isActive("/simulator")}
+            onClick={() => navigate("/simulator")}
+          >
+            Attack Simulator
+          </button>
+        )}
         {isAdmin() && (
           <button className={isActive("/users")} onClick={() => navigate("/users")}>
             Users
