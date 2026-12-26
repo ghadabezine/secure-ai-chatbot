@@ -1,8 +1,30 @@
 # Secure AI Chatbot
 
-Enterprise RAG chatbot with document classification, security risk scoring, JWT auth, PostgreSQL persistence, and audit logging.
-
 ![CI](https://github.com/ghadabezine/secure-ai-chatbot/actions/workflows/ci.yml/badge.svg)
+
+**A company chatbot that answers from internal documents, but only the ones the user is allowed to see.**
+
+- **Document clearance:** each file is public, internal, confidential or restricted, and search skips what is above the user's level.
+- **Attack blocking:** prompt injection and bulk data requests, in English and French, are scored and blocked before they reach the model.
+- **Accountability:** logins with roles, an audit log, a security dashboard and an attack simulator.
+
+```
+question ─► login and role ─► risk check ─► search (filtered by clearance) ─► LLM ─► output filter ─► answer + sources
+                                  │
+                                  └─► high risk: blocked and logged
+```
+
+## Results
+
+From the [evaluation report](docs/rag_evaluation_report.md) of 2026-07-07:
+
+| Check | Result |
+|---|---|
+| Security rule tests | 12/12 |
+| Evaluation suite (retrieval, clearance, security) | 29/31 |
+| Held-out questions, never used for tuning | 2/5 |
+
+The held-out score shows the main weakness: retrieval still misses questions worded differently from the documents. The attack rules are patterns, so new wording can get past them.
 
 ## Stack
 
@@ -139,3 +161,10 @@ python backend/scripts/security_test_chat.py
 ## CI
 
 GitHub Actions runs `test_security_rules.py` on every push to `main`.
+
+## Contributors
+
+| Member | Main work, from the git history |
+|---|---|
+| Ghada Bezine (`ghadabezine`) | RAG pipeline and chat endpoint, security layer, PostgreSQL and user management, feedback, evaluation and attack simulator |
+| Tiba | JWT login and role-based clearance, audit dashboard, chunking and document management, output filter, Docker |
